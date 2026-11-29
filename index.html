@@ -226,7 +226,19 @@ function checkDailyStreak() {
 }
 
 function getWordState(key) { if (!state.progress[key]) state.progress[key] = { streak: 0, fav: false }; return state.progress[key]; }
-function saveState() { localStorage.setItem("orthoepy_ege_v6", JSON.stringify(state)); }
+let cloudSyncTimer = null;
+function saveState() {
+  localStorage.setItem("orthoepy_ege_v6", JSON.stringify(state));
+  if (state.cloudKey && typeof FIREBASE_DB_URL !== "undefined" && FIREBASE_DB_URL) {
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => {
+      fetch(`${FIREBASE_DB_URL}/backups/${state.cloudKey}.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ state: JSON.stringify(state), updatedAt: Date.now() })
+      }).catch(() => {});
+    }, 1500);
+  }
+}
 checkDailyStreak();
 
   let audioCtx = null;
@@ -504,13 +516,16 @@ async function saveCloudBackup() {
   const key = await getCloudKey();
   if (!key || !FIREBASE_DB_URL) return;
   try {
+    state.cloudKey = key;
+    state.cloudEmail = document.getElementById("cloud-email").value.trim().toLowerCase();
+    saveState();
     const res = await fetch(`${FIREBASE_DB_URL}/backups/${key}.json`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ state: JSON.stringify(state), updatedAt: Date.now() })
     });
     if (!res.ok) throw new Error();
-    showMsg("✅ Прогресс надёжно сохранён в облако! Запомните почту и 4-значный PIN-код.");
-  } catch (e) { showMsg("Не удалось сохранить в облако. Проверьте интернет и правила Firebase."); }
+    showMsg("✅ Облако привязано! Теперь весь ваш прогресс будет сохраняться автоматически.");
+  } catch (e) { showMsg("Не удалось сохранить в облако. Проверьте интернет."); }
 }
 
 async function loadCloudBackup() {
@@ -521,8 +536,10 @@ async function loadCloudBackup() {
     const data = await res.json();
     if (!data || !data.state) { showMsg("Сохранение для этой почты и PIN-кода не найдено."); return; }
     state = Object.assign(state, JSON.parse(data.state));
+    state.cloudKey = key;
+    state.cloudEmail = document.getElementById("cloud-email").value.trim().toLowerCase();
     saveState(); applyPrefs(); updateHeader(); pickNextWord(); renderSupport(); closeSettings();
-    showMsg("🎉 Прогресс успешно восстановлен из облака!");
+    showMsg("🎉 Прогресс успешно восстановлен и привязан к автосохранению!");
   } catch (e) { showMsg("Ошибка при загрузке сохранения. Проверьте интернет."); }
 }
 applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
