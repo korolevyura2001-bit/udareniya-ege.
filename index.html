@@ -313,14 +313,22 @@ function saveNick() {
 
  
   if (bad.some(w => norm.includes(w)) || badLat.some(w => lat.includes(w))) {
-    alert("Пожалуйста, выберите корректный никнейм для общего рейтинга.");
+    showMsg("Пожалуйста, выберите корректное имя.");
     return;
   }
   state.nick = val; saveState(); syncLeaderboard(); renderSupport();
 }
 
+function showMsg(text) {
+  const o = document.createElement("div");
+  o.className = "modal-bg open";
+  o.innerHTML = `<div class="modal-card" style="text-align:center"><p style="margin-bottom:18px;font-size:15px">${text}</p><button class="primary-btn" style="width:100%" onclick="this.closest('.modal-bg').remove()">Понятно</button></div>`;
+  o.onclick = e => { if (e.target === o) o.remove(); };
+  document.body.appendChild(o);
+}
+
 function watchSupportAd() {
-  alert("Эта функция станет доступна в следующем обновлении после подключения рекламы! Пока вы можете занять место в таблице лидеров.");
+  showMsg("Эта функция станет доступна в следующем обновлении после подключения рекламы! Пока вы можете занять место в таблице лидеров.");
 }
 
 function grantHeart() {
