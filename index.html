@@ -99,6 +99,8 @@
         <div class="word-hint" id="word-hint">Выберите вариант с верным ударением</div>
       </div>
       <div class="options-list" id="options-list"></div>
+          <button onclick="markWordKnown()" style="width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer">✓ Уже знаю это слово (убрать из теста)</button>
+
     </div>
     <div id="done-area" class="done-box" style="display:none;">
       <h2 id="done-title">Все слова выучены! 🎉</h2>
@@ -481,17 +483,31 @@ function renderFav() {
   favs.forEach(w => c.appendChild(createWordRow(w)));
 }
 
+function markWordKnown() {
+  if (locked || !currentWord) return;
+  locked = true;
+  const st = getWordState(currentWord.key);
+  st.streak = state.target;
+  saveState(); updateHeader();
+  document.getElementById("word-hint").textContent = "Слово отмечено как изученное ✓";
+  setTimeout(pickNextWord, 400);
+}
+
 function createWordRow(w) {
   const st = getWordState(w.key), row = document.createElement("div"); row.className = "word-item";
   const formatted = w.correct.replace(/([А-ЯЁ])/, "<span>$1</span>");
   const isLearned = st.streak >= state.target;
   const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено</span>` : `Прогресс: ${st.streak} / ${state.target}`;
-  const forgetHtml = st.streak > 0 ? `<button class="forget-btn" title="Забыть слово">↺</button>` : "";
-  row.innerHTML = `<div class="word-item-left"><div class="word-stressed">${formatted} ${w.hint ? `<small style="color:var(--muted);font-weight:400">(${w.hint})</small>` : ""}</div><div class="word-status">${statusHtml}</div></div><div class="word-actions">${forgetHtml}<button class="item-star ${st.fav ? "active" : ""}">★</button></div>`;
+  const actionBtnHtml = st.streak > 0
+    ? `<button class="forget-btn" title="Вернуть в тест">↺</button>`
+    : `<button class="know-btn" title="Уже знаю слово" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;width:28px;height:28px;color:#10B981;font-weight:700;cursor:pointer;margin-right:4px">✓</button>`;
+  row.innerHTML = `<div class="word-item-left"><div class="word-stressed">${formatted} ${w.hint ? `<small style="color:var(--muted);font-weight:400">(${w.hint})</small>` : ""}</div><div class="word-status">${statusHtml}</div></div><div class="word-actions">${actionBtnHtml}<button class="item-star ${st.fav ? "active" : ""}">★</button></div>`;
   if (st.streak > 0) row.querySelector(".forget-btn").onclick = () => askForget(w.key, w.lower);
+  else row.querySelector(".know-btn").onclick = () => { st.streak = state.target; saveState(); updateHeader(); if (document.getElementById("screen-dict").classList.contains("active")) renderDict(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); if (currentWord && currentWord.key === w.key) pickNextWord(); };
   row.querySelector(".item-star").onclick = (e) => { st.fav = !st.fav; e.target.classList.toggle("active", st.fav); saveState(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); };
   return row;
 }
+
 
 function switchTab(tab, btn) {
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active");
