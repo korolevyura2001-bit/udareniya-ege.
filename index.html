@@ -113,8 +113,13 @@
     <div id="fav-list"></div>
   </div>
   <div id="screen-dict" class="screen">
-    <input type="text" class="search-input" id="dict-search" placeholder="Поиск слова..." oninput="renderDict()">
-    <div id="dict-list"></div>
+  <input type="text" class="search-input" id="dict-search" placeholder="Поиск слова..." oninput="renderDict()">
+  <div style="display:flex;gap:6px;margin-bottom:12px">
+    <button id="df-all" onclick="setDictFilter('all')" style="flex:1;padding:8px;border-radius:10px;border:1px solid #3B82F6;background:#3B82F6;color:#fff;font-size:12px;font-weight:700;cursor:pointer">Все</button>
+    <button id="df-todo" onclick="setDictFilter('todo')" style="flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">Учу</button>
+    <button id="df-done" onclick="setDictFilter('done')" style="flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">Выучено ✓</button>
+  </div>
+  <div id="dict-list"></div>
   </div>
   <div id="screen-support" class="screen">
     <div class="word-card" style="padding:18px;margin-bottom:14px;">
@@ -470,10 +475,36 @@ function buyFreeze() {
   tick(); adTimer = setInterval(tick, 1000);
 }
 
+let dictFilter = "all";
+function setDictFilter(f) {
+  dictFilter = f;
+  ["all", "todo", "done"].forEach(k => {
+    const b = document.getElementById("df-" + k);
+    if (!b) return;
+    b.style.background = k === f ? "#3B82F6" : "var(--card)";
+    b.style.color = k === f ? "#fff" : "var(--text)";
+    b.style.borderColor = k === f ? "#3B82F6" : "var(--border)";
+  });
+  renderDict();
+}
+
 function renderDict() {
   const q = document.getElementById("dict-search").value.trim().toLowerCase(), c = document.getElementById("dict-list");
-  c.innerHTML = ""; WORDS.filter(w => w.lower.includes(q)).forEach(w => c.appendChild(createWordRow(w)));
+  c.innerHTML = "";
+  const items = WORDS.filter(w => {
+    if (!w.lower.includes(q)) return false;
+    const isLearned = getWordState(w.key).streak >= state.target;
+    if (dictFilter === "done") return isLearned;
+    if (dictFilter === "todo") return !isLearned;
+    return true;
+  });
+  if (items.length === 0) {
+    c.innerHTML = `<div class="empty-msg">${dictFilter === "done" ? "Пока нет выученных слов.<br>Решайте тест или отмечайте знакомые слова галочкой ✓" : "Ничего не найдено."}</div>`;
+    return;
+  }
+  items.forEach(w => c.appendChild(createWordRow(w)));
 }
+
 
 function renderFav() {
   const c = document.getElementById("fav-list"), trainBtn = document.getElementById("train-fav-btn");
