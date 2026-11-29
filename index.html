@@ -141,6 +141,15 @@
     <h3>Цель повторений</h3>
     <p>Сколько правильных ответов подряд нужно, чтобы слово считалось выученным?</p>
     <div class="target-grid" id="target-grid"></div>
+    <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
+    <h3 style="font-size:16px;margin-bottom:4px">☁️ Облачное сохранение</h3>
+    <p style="font-size:12px;margin-bottom:10px">Сохраните прогресс по почте и 4-значному PIN-коду, чтобы не потерять его при переустановке.</p>
+    <input type="email" id="cloud-email" placeholder="Ваша почта (например, ivan@mail.ru)" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;margin-bottom:8px;outline:none">
+    <input type="tel" id="cloud-pin" maxlength="4" placeholder="Придумайте 4-значный PIN-код" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;margin-bottom:10px;outline:none">
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="primary-btn" style="margin:0;flex:1;font-size:13px;padding:10px" onclick="saveCloudBackup()">☁️ Сохранить</button>
+      <button class="primary-btn" style="margin:0;flex:1;font-size:13px;padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--border)" onclick="loadCloudBackup()">📥 Загрузить</button>
+    </div>
     <button class="primary-btn" style="margin:0" onclick="closeSettings()">Готово</button>
   </div>
 </div>
@@ -482,7 +491,40 @@ function resetProgress() {
   Object.keys(state.progress).forEach(k => state.progress[k].streak = 0);
   saveState(); pickNextWord();
 }
+async function getCloudKey() {
+  const email = document.getElementById("cloud-email").value.trim().toLowerCase();
+  const pin = document.getElementById("cloud-pin").value.trim();
+  if (!email.includes("@") || !email.includes(".")) { showMsg("Введите корректный адрес электронной почты."); return null; }
+  if (!/^\d{4}$/.test(pin)) { showMsg("PIN-код должен состоять ровно из 4 цифр."); return null; }
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email + ":" + pin + "_ege_salt"));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
 
+async function saveCloudBackup() {
+  const key = await getCloudKey();
+  if (!key || !FIREBASE_DB_URL) return;
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/backups/${key}.json`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ state: JSON.stringify(state), updatedAt: Date.now() })
+    });
+    if (!res.ok) throw new Error();
+    showMsg("✅ Прогресс надёжно сохранён в облако! Запомните почту и 4-значный PIN-код.");
+  } catch (e) { showMsg("Не удалось сохранить в облако. Проверьте интернет и правила Firebase."); }
+}
+
+async function loadCloudBackup() {
+  const key = await getCloudKey();
+  if (!key || !FIREBASE_DB_URL) return;
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/backups/${key}.json`);
+    const data = await res.json();
+    if (!data || !data.state) { showMsg("Сохранение для этой почты и PIN-кода не найдено."); return; }
+    state = Object.assign(state, JSON.parse(data.state));
+    saveState(); applyPrefs(); updateHeader(); pickNextWord(); renderSupport(); closeSettings();
+    showMsg("🎉 Прогресс успешно восстановлен из облака!");
+  } catch (e) { showMsg("Ошибка при загрузке сохранения. Проверьте интернет."); }
+}
 applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
 </script>
 </body>
