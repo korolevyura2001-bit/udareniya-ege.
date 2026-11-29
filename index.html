@@ -83,7 +83,9 @@
     <button class="icon-btn" id="sound-btn" onclick="toggleSound()">🔊</button>
     <button class="icon-btn" id="theme-btn" onclick="toggleTheme()">🌙</button>
     <button class="icon-btn" onclick="openSettings()">⚙️</button>
-    <div class="score-badge">★ <span id="score-text">0</span></div>
+      <div class="score-badge" id="streak-badge" onclick="openStreakModal()" style="cursor:pointer;margin-right:6px">🔥 <span id="daily-streak-text">0</span></div>
+  <div class="score-badge">★ <span id="score-text">0</span></div>
+
   </div>
 </div>
 <div class="main">
@@ -176,22 +178,49 @@ const WORDS = DATA.split(",").map((entry, idx) => {
   options.sort((a, b) => a.search(/[А-ЯЁ]/) - b.search(/[А-ЯЁ]/));
   return { id: idx, key: entry, lower, correct: raw, hint: hint || "", options };
 });
-
 let state = JSON.parse(localStorage.getItem("orthoepy_ege_v6")) || {
   score: 0, progress: {}, dark: false, sound: true, target: 4,
   uid: "u_" + Math.random().toString(36).slice(2, 10),
   nick: "Ученик #" + Math.floor(1000 + Math.random() * 9000),
-  hearts: 0, lastAdTs: 0
+  hearts: 0, lastAdTs: 0,
+  dailyStreak: 0, lastStreakDate: "", todaySolved: 0, todayDate: "", freezes: 0, isTop3: false
 };
 if (!state.target) state.target = 4;
 if (!state.uid) state.uid = "u_" + Math.random().toString(36).slice(2, 10);
 if (!state.nick) state.nick = "Ученик #" + Math.floor(1000 + Math.random() * 9000);
 if (state.hearts === undefined) state.hearts = 0;
+if (state.dailyStreak === undefined) state.dailyStreak = 0;
+if (state.freezes === undefined) state.freezes = 0;
+if (state.todaySolved === undefined) state.todaySolved = 0;
+
+function getDayStr(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function checkDailyStreak() {
+  const today = getDayStr(0);
+  const yesterday = getDayStr(-1);
+  if (state.todayDate !== today) { state.todayDate = today; state.todaySolved = 0; }
+  if (state.dailyStreak > 0 && state.lastStreakDate && state.lastStreakDate !== today && state.lastStreakDate !== yesterday) {
+    if (state.isTop3 && state.hearts > 0) {
+      state.lastStreakDate = yesterday;
+    } else if (state.freezes > 0) {
+      state.freezes -= 1;
+      state.lastStreakDate = yesterday;
+      setTimeout(() => showMsg(`❄️ Заморозка спасла вашу серию (${state.dailyStreak} дн.)! Осталось заморозок: ${state.freezes}`), 400);
+    } else {
+      state.dailyStreak = 0;
+    }
+  }
+  saveState();
+}
 
 function getWordState(key) { if (!state.progress[key]) state.progress[key] = { streak: 0, fav: false }; return state.progress[key]; }
-function saveState() { localStorage.setItem("orthoepy_ege_v6", JSON.stringify(state)); updateHeader(); }
+function saveState() { localStorage.setItem("orthoepy_ege_v6", JSON.stringify(state)); }
+checkDailyStreak();
 
-let audioCtx = null;
+  let audioCtx = null;
 function playTone(isOk) {
   if (!state.sound) return;
   try {
@@ -232,7 +261,7 @@ function openSettings() {
 function closeSettings() { document.getElementById("settings-modal").classList.remove("open"); }
 
 let forgetTargetKey = null;
-function askForget(key, wordText) { forgetTargetKey = key; document.getElementById("forget-text").textContent = `Вы уверены, что вы хотите забыть слово «${wordText}»?`; document.getElementById("forget-modal").classList.add("open"); }
+function askForget(key, wordText) { forgetTargetKey = key; document.getElementById("forget-text").textContent = `Сбросить прогресс по слову «${wordText}»?`; document.getElementById("forget-modal").classList.add("open"); }
 function closeForget() { document.getElementById("forget-modal").classList.remove("open"); forgetTargetKey = null; }
 document.getElementById("confirm-forget-btn").onclick = () => {
   if (forgetTargetKey) {
@@ -243,16 +272,18 @@ document.getElementById("confirm-forget-btn").onclick = () => {
   }
   closeForget();
 };
-let currentWord = null, lastWordKey = "", locked = false, favMode = false, adTimer = null;
+  let currentWord = null, lastWordKey = "", locked = false, favMode = false, adTimer = null;
 
 function updateHeader() {
   const learned = WORDS.filter(w => getWordState(w.key).streak >= state.target).length;
   document.getElementById("progress-text").textContent = `${learned} / ${WORDS.length}`;
   document.getElementById("progress-fill").style.width = `${(learned / WORDS.length) * 100}%`;
   document.getElementById("score-text").textContent = state.score;
+  const stEl = document.getElementById("daily-streak-text");
+  if (stEl) stEl.textContent = state.dailyStreak + (state.isTop3 && state.hearts > 0 ? "🛡️" : state.freezes > 0 ? "❄️" : "");
 }
 
-function startFavMode() { favMode = true; document.getElementById("fav-mode-banner").style.display = "flex"; switchTab("test", document.getElementById("tab-test")); pickNextWord(); }
+function startFavMode() { favMode = true; document.getElementById("fav-mode-banner").style.display = "flex"; switchTab("test", document.getElementById("tab-test")); }
 function exitFavMode() { favMode = false; document.getElementById("fav-mode-banner").style.display = "none"; pickNextWord(); }
 
 function pickNextWord() {
@@ -260,15 +291,15 @@ function pickNextWord() {
   if (available.length === 0) {
     document.getElementById("quiz-area").style.display = "none"; document.getElementById("done-area").style.display = "block";
     document.getElementById("done-title").textContent = favMode ? "Список избранного пуст ⭐" : "Все слова выучены! 🎉";
-    document.getElementById("done-desc").textContent = favMode ? "Отметьте нужные слова звёздочкой, чтобы тренировать их здесь." : `Вы ответили правильно ${state.target} раз(а) подряд на каждое слово из словаря ЕГЭ.`;
-    document.getElementById("done-btn").textContent = favMode ? "Вернуться ко всем словам" : "Сбросить прогресс и пройти заново";
+    document.getElementById("done-desc").textContent = favMode ? "Отметьте нужные слова звёздочкой, чтобы тренировать их здесь." : "Вы достигли цели по каждому слову из словаря ЕГЭ.";
+    document.getElementById("done-btn").textContent = favMode ? "Вернуться ко всем словам" : "Пройти заново";
     document.getElementById("done-btn").onclick = favMode ? exitFavMode : resetProgress;
     return;
   }
   document.getElementById("quiz-area").style.display = "block"; document.getElementById("done-area").style.display = "none";
   let pool = available.length > 1 ? available.filter(w => w.key !== lastWordKey) : available;
   let totalWeight = 0;
-  const weightedPool = pool.map(w => { const st = getWordState(w.key).streak; const weight = favMode ? 1 : Math.max(1, (state.target - st) * 3); totalWeight += weight; return { word: w, weight }; });
+  const weightedPool = pool.map(w => { const st = getWordState(w.key).streak; const weight = favMode ? 1 : Math.max(1, (state.target - st) * 2); totalWeight += weight; return { word: w, weight }; });
   let rand = Math.random() * totalWeight;
   for (const item of weightedPool) { if (rand < item.weight) { currentWord = item.word; break; } rand -= item.weight; }
   lastWordKey = currentWord.key; renderQuestion();
@@ -281,37 +312,47 @@ function renderQuestion() {
   document.getElementById("word-hint").textContent = currentWord.hint || "Выберите вариант с верным ударением";
   const favBtn = document.getElementById("test-fav-btn"); favBtn.classList.toggle("active", st.fav);
   favBtn.onclick = () => { st.fav = !st.fav; favBtn.classList.toggle("active", st.fav); saveState(); if (favMode && !st.fav) pickNextWord(); };
-  const dotsWrap = document.getElementById("streak-dots"); dotsWrap.innerHTML = "";
-  for (let i = 0; i < state.target; i++) { const d = document.createElement("div"); d.className = "dot" + (i < st.streak ? " filled" : ""); dotsWrap.appendChild(d); }
-  const list = document.getElementById("options-list"); list.innerHTML = "";
-  currentWord.options.forEach(opt => { const btn = document.createElement("button"); btn.className = "opt-btn"; btn.textContent = opt; btn.onclick = () => handleAnswer(btn, opt); list.appendChild(btn); });
+  const dots = document.getElementById("streak-dots"); dots.innerHTML = "";
+  for (let i = 0; i < state.target; i++) { const d = document.createElement("div"); d.className = "dot" + (i < st.streak ? " filled" : ""); dots.appendChild(d); }
+  const opts = document.getElementById("options-list"); opts.innerHTML = "";
+  [...currentWord.options].sort(() => Math.random() - 0.5).forEach(opt => {
+    const b = document.createElement("button"); b.className = "opt-btn"; b.textContent = opt;
+    b.onclick = () => handleAnswer(b, opt); opts.appendChild(b);
+  });
+  updateHeader();
 }
 
 function handleAnswer(btn, chosen) {
   if (locked) return; locked = true; const st = getWordState(currentWord.key);
   if (chosen === currentWord.correct) {
-    btn.classList.add("correct"); playTone(true); st.streak += 1; state.score += 10;
-    document.getElementById("word-hint").textContent = (!favMode && st.streak >= state.target) ? "Отлично! Слово выучено" : `Верно! Серия: ${Math.min(st.streak, state.target)} из ${state.target}`;
+    btn.classList.add("correct"); playTone(true);
+    st.streak += 1; state.score += 1;
+    const today = getDayStr(0);
+    if (state.todayDate !== today) { state.todayDate = today; state.todaySolved = 0; }
+    state.todaySolved += 1;
+    if (state.todaySolved >= 5 && state.lastStreakDate !== today) {
+      state.dailyStreak += 1;
+      state.lastStreakDate = today;
+    }
+    document.getElementById("word-hint").textContent = st.streak >= state.target ? "Отлично! Слово выучено" : `Верно! Серия: ${Math.min(st.streak, state.target)} из ${state.target}`;
   } else {
-    btn.classList.add("wrong"); playTone(false); st.streak = 0;
+    btn.classList.add("wrong"); playTone(false);
+    st.streak = 0; state.score = Math.max(0, state.score - 1);
     document.querySelectorAll(".opt-btn").forEach(b => { if (b.textContent === currentWord.correct) b.classList.add("correct"); });
-    document.getElementById("word-hint").textContent = `Ошибка! Правильно: ${currentWord.correct}`;
+    document.getElementById("word-hint").textContent = `Неверно. Правильно: ${currentWord.correct}`;
   }
   const dots = document.getElementById("streak-dots").children;
   for (let i = 0; i < dots.length; i++) dots[i].classList.toggle("filled", i < st.streak);
-  saveState(); setTimeout(pickNextWord, chosen === currentWord.correct ? 700 : 1300);
+  updateHeader(); saveState(); setTimeout(pickNextWord, chosen === currentWord.correct ? 700 : 1300);
 }
-
-function saveNick() {
+  function saveNick() {
   let val = document.getElementById("nick-input").value.trim();
   if (!val) return;
-    const map = { a:"а", e:"е", o:"о", p:"р", c:"с", y:"у", x:"х", k:"к", m:"м", h:"н", b:"в", t:"т" };
-  const norm = val.toLowerCase().replace(/[aeopcyxkmhbt]/g, ch => map[ch] || ch).replace(/[^а-яё]/g, "");
+  const map = { "а":"a", "е":"e", "о":"o", "р":"p", "с":"c", "у":"y", "х":"x", "к":"k", "м":"m", "н":"h", "т":"t", "в":"b", "ё":"e", "0":"o", "1":"i", "3":"e", "4":"a", "6":"b" };
+  const norm = val.toLowerCase().replace(/[аеорсухкмнтвё01346]/g, ch => map[ch] || ch).replace(/[^a-zа-яё]/g, "");
   const lat = val.toLowerCase().replace(/[^a-z]/g, "");
-  const bad = ["хуй","хуе","хуя","пизд","еба","ёба","ебл","бля","сук","суч","лох","пидор","пидр","педик","гандон","гондон","шлюх","мудак","мудил","чмо","даун","дебил","член","жоп","сра","говн","залуп","дроч","трах","секс","порно","сиськ","письк","соск","гей","ушлеп","ушлёп","долбоеб","долбоёб","падл","гнид","шалав","простит","очко","анус","вагин","пенис","сперм","конч","минет","куни","оргазм","фашист","ниггер","негр","хохол","кацап","чурк","хач","жид","кретин","имбецил","шиз","псих","дурак","дура","скотин","свинь","козел","козёл","баран","осел","осёл","мразь","стерв","сучар","бляд","ебан","ёбан","хуил","пизда","похуй","нахуй"];
-  const badLat = ["hui","huy","pizd","ebal","ebat","eban","blya","suka","pidor","pidr","pedik","gandon","gondon","shluh","mudak","chmo","daun","debil","chlen","zhop","govn","zalup","droch","trah","sex","porn","sisk","pisk","sosk","gay","gey","ushlep","dolboeb","fuck","shit","bitch","dick","cock","pussy","slut","whore","nigger","nigga","lox"];
-
- 
+  const bad = ["хуй","хуе","хуя","пизд","еба","ёба","ебл","бля","сук","суч","лох","пидор","пидр","шлюх","мудак","гандон","залуп","дроч","чмо","уеб","уёб","долбоеб","долбоёб","мраз","твар","даун","дебил","офник","сперм","вагин","клитор","анал","минет","порн"];
+  const badLat = ["hui","huy","pizd","ebal","ebat","eban","blya","suka","pidor","pidr","shluh","mudak","gandon","zalup","droch","chmo","ueb","daun","debil","porn","fuck","shit","bitch","dick","cock","pussy","whore","slut","fag","nigg","cunt"];
   if (bad.some(w => norm.includes(w)) || badLat.some(w => lat.includes(w))) {
     showMsg("Пожалуйста, выберите корректное имя.");
     return;
@@ -359,22 +400,49 @@ async function renderSupport() {
     } catch (e) {}
   }
   list.sort((a, b) => b.hearts - a.hearts);
+  const myRank = list.findIndex(u => u.isMe);
+  state.isTop3 = myRank >= 0 && myRank < 3 && state.hearts > 0;
+  saveState(); updateHeader();
   const box = document.getElementById("leaderboard-list"); box.innerHTML = "";
   list.slice(0, 50).forEach((u, i) => {
     const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
-    const row = document.createElement("div"); row.className = "word-item" + (u.isMe ? " me" : "");
-    row.innerHTML = `<div class="word-stressed" style="font-size:15px;">${medal} ${u.nick} ${u.isMe ? "<small style='color:var(--heart)'>(Вы)</small>" : ""}</div><div style="font-weight:800;color:var(--heart);">${u.hearts} ❤️</div>`;
+    const shield = i < 3 && u.hearts > 0 ? " 🛡️" : "";
+    const row = document.createElement("div"); row.className = "word-item" + (u.isMe ? " me-row" : "");
+    row.innerHTML = `<div class="word-stressed" style="font-size:15px">${medal} ${u.nick}${shield}</div><div style="font-weight:700;color:#EF4444">${u.hearts} ❤️</div>`;
     box.appendChild(row);
   });
 }
 
-function updateAdCooldown() {
+function openStreakModal() {
+  const o = document.createElement("div");
+  o.className = "modal-bg open";
+  const top3Html = state.isTop3 && state.hearts > 0
+    ? `<div style="background:rgba(16,185,129,.12);color:#10B981;padding:10px;border-radius:12px;font-size:13px;font-weight:600;margin-bottom:14px">🛡️ Активен Щит Топ-3 меценатов! Ваша серия не сгорает при пропусках.</div>`
+    : `<div style="font-size:13px;color:var(--muted);margin-bottom:14px">Заморозок в запасе: <b>${state.freezes} / 2 ❄️</b><br>Звёзд на счету: <b>${state.score} ★</b></div>`;
+  const canBuy = !(state.isTop3 && state.hearts > 0) && state.freezes < 2 && state.score >= 20;
+  const buyBtn = state.isTop3 && state.hearts > 0 ? ""
+    : `<button class="primary-btn" style="width:100%;margin-bottom:10px;opacity:${canBuy ? 1 : 0.5}" onclick="buyFreeze()">Купить заморозку (20 ★)</button>`;
+  o.innerHTML = `<div class="modal-card" style="text-align:center"><h3 style="margin-bottom:6px">🔥 Серия: ${state.dailyStreak} дн.</h3><p style="font-size:13px;color:var(--muted);margin-bottom:14px">Сегодня решено: <b>${Math.min(state.todaySolved, 5)} / 5</b> слов</p>${top3Html}${buyBtn}<button class="primary-btn" style="width:100%;background:var(--border);color:var(--text)" onclick="this.closest('.modal-bg').remove()">Закрыть</button></div>`;
+  o.onclick = e => { if (e.target === o) o.remove(); };
+  document.body.appendChild(o);
+}
+
+function buyFreeze() {
+  if (state.freezes >= 2) { showMsg("У вас уже максимум заморозок (2 из 2)."); return; }
+  if (state.score < 20) { showMsg("Недостаточно звёзд! Нужно 20 ★ (давайте правильные ответы, чтобы накопить)."); return; }
+  state.score -= 20;
+  state.freezes += 1;
+  saveState(); updateHeader();
+  document.querySelectorAll(".modal-bg.open").forEach(m => m.remove());
+  openStreakModal();
+}
+  function updateAdCooldown() {
   clearInterval(adTimer);
   const btn = document.getElementById("support-btn");
   const tick = () => {
     const left = Math.ceil((state.lastAdTs + 60000 - Date.now()) / 1000);
-    if (left > 0) { btn.disabled = true; btn.textContent = `⏳ Повтор через ${left} сек.`; }
-    else { btn.disabled = false; btn.textContent = "🎬 Поддержать автора (+1 ❤️)"; clearInterval(adTimer); }
+    if (left > 0) { btn.disabled = true; btn.textContent = `⏳ Повтор через ${left} сек`; }
+    else { btn.disabled = false; btn.textContent = "🔒 Поддержать автора (скоро)"; clearInterval(adTimer); }
   };
   tick(); adTimer = setInterval(tick, 1000);
 }
@@ -398,7 +466,7 @@ function createWordRow(w) {
   const isLearned = st.streak >= state.target;
   const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено</span>` : `Прогресс: ${st.streak} / ${state.target}`;
   const forgetHtml = st.streak > 0 ? `<button class="forget-btn" title="Забыть слово">↺</button>` : "";
-  row.innerHTML = `<div class="word-item-left"><div class="word-stressed">${formatted} ${w.hint ? `<small style="color:var(--muted);font-weight:400">(${w.hint})</small>` : ""}</div><div class="word-status">${statusHtml}</div></div><div class="item-actions">${forgetHtml}<button class="item-star ${st.fav ? "active" : ""}">★</button></div>`;
+  row.innerHTML = `<div class="word-item-left"><div class="word-stressed">${formatted} ${w.hint ? `<small style="color:var(--muted);font-weight:400">(${w.hint})</small>` : ""}</div><div class="word-status">${statusHtml}</div></div><div class="word-actions">${forgetHtml}<button class="item-star ${st.fav ? "active" : ""}">★</button></div>`;
   if (st.streak > 0) row.querySelector(".forget-btn").onclick = () => askForget(w.key, w.lower);
   row.querySelector(".item-star").onclick = (e) => { st.fav = !st.fav; e.target.classList.toggle("active", st.fav); saveState(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); };
   return row;
@@ -410,9 +478,12 @@ function switchTab(tab, btn) {
   if (tab === "dict") renderDict(); if (tab === "fav") renderFav(); if (tab === "support") renderSupport();
 }
 
-function resetProgress() { Object.values(state.progress).forEach(p => p.streak = 0); state.score = 0; saveState(); pickNextWord(); }
+function resetProgress() {
+  Object.keys(state.progress).forEach(k => state.progress[k].streak = 0);
+  saveState(); pickNextWord();
+}
 
-applyPrefs(); updateHeader(); pickNextWord();
+applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
 </script>
 </body>
 </html>
