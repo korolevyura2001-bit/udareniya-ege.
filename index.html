@@ -314,8 +314,9 @@ document.getElementById("confirm-forget-btn").onclick = () => {
   let currentWord = null, lastWordKey = "", locked = false, favMode = false, adTimer = null;
 
 function getFlameSvg(mode) {
-  const c = mode === "active" ? ["#F97316", "#FACC15"] : mode === "frozen" ? ["#0284C7", "#7DD3FC"] : ["#94A3B8", "#CBD5E1"];
-  return `<svg class="flame-svg" viewBox="0 0 24 24" fill="none"><path d="M12.5 2.2C12.5 2.2 17.8 6.4 17.8 12.1C17.8 15.8 15.2 19.2 12 19.8C8.8 19.2 6.2 15.8 6.2 12.1C6.2 9.8 7.3 7.6 8.6 6.1C8.6 6.1 8.4 8.2 9.7 9.1C9.5 6.3 11.1 3.7 12.5 2.2Z" fill="${c}"/><path d="M12 10.5C12 10.5 14.6 12.4 14.6 15.1C14.6 17.1 13.4 18.8 12 19.3C10.6 18.8 9.4 17.1 9.4 15.1C9.4 13.5 10.4 11.8 12 10.5Z" fill="${c}"/></svg>`;
+  const c1 = mode === "active" ? "#F97316" : mode === "frozen" ? "#0284C7" : "#94A3B8";
+  const c2 = mode === "active" ? "#FACC15" : mode === "frozen" ? "#7DD3FC" : "#CBD5E1";
+  return `<svg class="flame-svg" viewBox="0 0 24 24" fill="none"><path d="M12.5 2.2C12.5 2.2 17.8 6.4 17.8 12.1C17.8 15.8 15.2 19.2 12 19.8C8.8 19.2 6.2 15.8 6.2 12.1C6.2 9.8 7.3 7.6 8.6 6.1C8.6 6.1 8.4 8.2 9.7 9.1C9.5 6.3 11.1 3.7 12.5 2.2Z" fill="${c1}"/><path d="M12 10.5C12 10.5 14.6 12.4 14.6 15.1C14.6 17.1 13.4 18.8 12 19.3C10.6 18.8 9.4 17.1 9.4 15.1C9.4 13.5 10.4 11.8 12 10.5Z" fill="${c2}"/></svg>`;
 }
 
 function updateHeader() {
