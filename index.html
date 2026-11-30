@@ -335,7 +335,7 @@ function updateHeader() {
     const mode = isActive ? "active" : isFrozen ? "frozen" : "dim";
     badge.className = `score-badge streak-${mode}`;
     iconEl.innerHTML = getFlameSvg(mode);
-    stEl.textContent = `${state.dailyStreak}${state.freezes > 0 ? "❄️" : ""}`;
+    stEl.textContent = `${state.dailyStreak}${state.freezes > 0 ? " ❄️" : ""}`;
   }
 }
 
