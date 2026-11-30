@@ -22,7 +22,8 @@
   .score-badge.streak-dim { background: var(--bg); border-color: var(--border); color: var(--muted); }
   .score-badge.streak-frozen { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #0284C7; }
   body.dark .score-badge.streak-frozen { color: #38BDF8; }
-  .flame-svg { width: 15px; height: 15px; flex-shrink: 0; transition: transform 0.25s ease; }
+  #streak-icon { display: inline-flex; align-items: center; }
+  .flame-svg { width: 15px; height: 15px; display: block; flex-shrink: 0; transition: transform 0.25s ease; }
   .score-badge.streak-active .flame-svg { transform: scale(1.08); }
   .main { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; }
   .screen { display: none; flex-direction: column; flex: 1; }
