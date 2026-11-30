@@ -316,7 +316,7 @@ document.getElementById("confirm-forget-btn").onclick = () => {
 function getFlameSvg(mode) {
   const c1 = mode === "active" ? "#F97316" : mode === "frozen" ? "#0284C7" : "#94A3B8";
   const c2 = mode === "active" ? "#FACC15" : mode === "frozen" ? "#7DD3FC" : "#CBD5E1";
-  return `<svg class="flame-svg" viewBox="0 0 24 24" fill="none"><path d="M12 2C12 2 18.5 7.2 18.5 13.5C18.5 17.5 15.6 21 12 21C8.4 21 5.5 17.5 5.5 13.5C5.5 10.6 7.1 7.8 8.7 6.1C8.7 6.1 8.6 8.3 10.1 9.1C9.8 6.3 10.9 3.6 12 2Z" fill="${c1}"/><path d="M12 11.2C12 11.2 15 13.4 15 16.2C15 18.4 13.7 20.2 12 20.2C10.3 20.2 9 18.4 9 16.2C9 14.3 10.3 12.5 12 11.2Z" fill="${c2}"/></svg>`;
+  return `<svg class="flame-svg" viewBox="0 0 24 24" fill="none"><path d="M12 2C15.5 5.8 19 9.6 19 14.2C19 18.2 15.9 21.5 12 21.5C8.1 21.5 5 18.2 5 14.2C5 9.6 8.5 5.8 12 2Z" fill="${c1}"/><path d="M12 10.5C14.1 12.7 15.5 14.8 15.5 17.1C15.5 19.2 13.9 20.8 12 20.8C10.1 20.8 8.5 19.2 8.5 17.1C8.5 14.8 9.9 12.7 12 10.5Z" fill="${c2}"/></svg>`;
 }
 
 function updateHeader() {
