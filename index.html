@@ -590,6 +590,8 @@ async function loadCloudBackup() {
   } catch (e) { showMsg("Ошибка при загрузке сохранения. Проверьте интернет."); }
 }
 applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
 </script>
 </body>
 </html>
