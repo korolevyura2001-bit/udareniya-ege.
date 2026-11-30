@@ -14,28 +14,35 @@
   .progress-wrap { flex: 1; min-width: 72px; }
   .progress-labels { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
   .progress-bar { height: 6px; background: var(--bar-bg); border-radius: 99px; overflow: hidden; }
-  .progress-fill { height: 100%; background: linear-gradient(90deg, #3B82F6, #60A5FA); width: 0%; transition: width 0.3s ease; border-radius: 99px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #3B82F6, #60A5FA); width: 0%; transition: width 0.35s cubic-bezier(.4,0,.2,1); border-radius: 99px; box-shadow: 0 0 8px rgba(59,130,246,0.45); }
   .top-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-  .icon-btn { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: var(--text); padding: 0; }
-  .score-badge { display: flex; align-items: center; gap: 2px; background: var(--badge-bg); border: 1px solid var(--badge-border); padding: 5px 8px; border-radius: 99px; font-weight: 700; font-size: 12px; color: var(--badge-text); white-space: nowrap; }
+  .icon-btn { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; width: 31px; height: 31px; display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: var(--text); padding: 0; transition: transform 0.12s ease, background 0.2s; }
+  .icon-btn:active { transform: scale(0.92); }
+  .score-badge { display: flex; align-items: center; gap: 4px; background: var(--badge-bg); border: 1px solid var(--badge-border); padding: 5px 9px; border-radius: 99px; font-weight: 800; font-size: 12px; color: var(--badge-text); white-space: nowrap; transition: all 0.25s ease; }
+  .score-badge.streak-dim { background: var(--bg); border-color: var(--border); color: var(--muted); }
+  .score-badge.streak-frozen { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #0284C7; }
+  body.dark .score-badge.streak-frozen { color: #38BDF8; }
+  .flame-svg { width: 15px; height: 15px; flex-shrink: 0; transition: transform 0.25s ease; }
+  .score-badge.streak-active .flame-svg { transform: scale(1.08); }
   .main { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; }
   .screen { display: none; flex-direction: column; flex: 1; }
   .screen.active { display: flex; }
-  .mode-banner { background: var(--primary); color: #fff; padding: 9px 14px; border-radius: 12px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; }
-  .mode-exit { background: rgba(255,255,255,0.22); border: none; color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .word-card { background: var(--card); border-radius: 20px; padding: 24px 18px; box-shadow: 0 4px 16px rgba(0,0,0,0.04); border: 1px solid var(--border); position: relative; text-align: center; margin-bottom: 18px; }
-  .streak-dots { display: flex; justify-content: center; gap: 5px; margin-bottom: 12px; flex-wrap: wrap; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bar-bg); transition: 0.2s; }
-  .dot.filled { background: var(--success); }
-  .word-title { font-size: 31px; font-weight: 800; letter-spacing: 0.5px; color: var(--text); }
+  .mode-banner { background: linear-gradient(135deg, var(--primary), #2563EB); color: #fff; padding: 10px 14px; border-radius: 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; box-shadow: 0 6px 16px rgba(59,130,246,0.22); }
+  .mode-exit { background: rgba(255,255,255,0.22); border: none; color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .word-card { background: var(--card); border-radius: 24px; padding: 26px 18px; box-shadow: 0 10px 28px rgba(15,23,42,0.06); border: 1px solid var(--border); text-align: center; margin-bottom: 18px; position: relative; }
+  .streak-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bar-bg); transition: all 0.25s ease; }
+  .dot.filled { background: var(--success); box-shadow: 0 0 6px rgba(16,185,129,0.5); transform: scale(1.1); }
+  .word-title { font-size: 32px; font-weight: 800; letter-spacing: 0.4px; color: var(--text); }
   .word-hint { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 18px; }
-  .fav-btn { position: absolute; top: 12px; right: 12px; background: none; border: none; font-size: 24px; cursor: pointer; color: #64748B; opacity: 0.45; transition: 0.15s; padding: 4px; }
-  .fav-btn.active { color: var(--gold); opacity: 1; transform: scale(1.1); }
+  .fav-btn { position: absolute; top: 14px; right: 14px; background: none; border: none; font-size: 24px; cursor: pointer; color: #64748B; opacity: 0.45; transition: all 0.2s; }
+  .fav-btn.active { color: var(--gold); opacity: 1; transform: scale(1.12); }
   .options-list { display: flex; flex-direction: column; gap: 11px; }
-  .opt-btn { background: var(--card); border: 2px solid var(--border); border-radius: 16px; padding: 15px; font-size: 20px; font-weight: 600; color: var(--text); cursor: pointer; transition: all 0.15s ease; text-align: center; }
-  .opt-btn:active { transform: scale(0.98); }
-  .opt-btn.correct { background: var(--success-bg); border-color: var(--success); color: var(--success); }
-  .opt-btn.wrong { background: var(--error-bg); border-color: var(--error); color: var(--error); }
+  .opt-btn { background: var(--card); border: 2px solid var(--border); border-radius: 16px; padding: 15px; font-size: 20px; font-weight: 700; color: var(--text); cursor: pointer; transition: transform 0.12s ease, border-color 0.15s, background 0.15s; text-align: center; box-shadow: 0 3px 10px rgba(15,23,42,0.03); }
+  .opt-btn:active { transform: scale(0.97); }
+  .opt-btn.correct { background: var(--success-bg); border-color: var(--success); color: var(--success); box-shadow: 0 4px 14px rgba(16,185,129,0.18); }
+  .opt-btn.wrong { background: var(--error-bg); border-color: var(--error); color: var(--error); box-shadow: 0 4px 14px rgba(244,63,94,0.16); }
+
   .done-box { text-align: center; margin: auto; background: var(--card); padding: 28px 20px; border-radius: 20px; border: 1px solid var(--border); }
   .primary-btn { background: var(--primary); color: #fff; border: none; padding: 14px 20px; border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-bottom: 14px; }
   .heart-btn { background: linear-gradient(135deg, #F43F5E, #E11D48); color: #fff; border: none; padding: 15px 20px; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; margin-bottom: 12px; box-shadow: 0 6px 16px rgba(244, 63, 94, 0.25); transition: 0.15s; }
@@ -83,7 +90,7 @@
     <button class="icon-btn" id="sound-btn" onclick="toggleSound()">🔊</button>
     <button class="icon-btn" id="theme-btn" onclick="toggleTheme()">🌙</button>
     <button class="icon-btn" onclick="openSettings()">⚙️</button>
-      <div class="score-badge" id="streak-badge" onclick="openStreakModal()" style="cursor:pointer">🔥 <span id="daily-streak-text">0</span></div>
+      <div class="score-badge streak-dim" id="streak-badge" onclick="openStreakModal()" style="cursor:pointer"><span id="streak-icon"></span><span id="daily-streak-text">0</span></div>
   <div class="score-badge">★ <span id="score-text">0</span></div>
 
   </div>
@@ -218,19 +225,23 @@ function checkDailyStreak() {
   const today = getDayStr(0);
   const yesterday = getDayStr(-1);
   if (state.todayDate !== today) { state.todayDate = today; state.todaySolved = 0; }
-  if (state.dailyStreak > 0 && state.lastStreakDate && state.lastStreakDate !== today && state.lastStreakDate !== yesterday) {
+  if (state.dailyStreak > 0 && state.lastStreakDate !== today && state.lastStreakDate !== yesterday) {
     if (state.isTop3 && state.hearts > 0) {
       state.lastStreakDate = yesterday;
+      state.streakFrozenDate = today;
     } else if (state.freezes > 0) {
       state.freezes -= 1;
       state.lastStreakDate = yesterday;
-      setTimeout(() => showMsg(`❄️ Заморозка спасла вашу серию (${state.dailyStreak} дн.)! Осталось заморозок: ${state.freezes}`), 400);
+      state.streakFrozenDate = today;
+      setTimeout(() => showMsg(`❄️ Заморозка спасла вашу серию (${state.dailyStreak} дн.)!`), 500);
     } else {
       state.dailyStreak = 0;
+      state.streakFrozenDate = "";
     }
   }
   saveState();
 }
+
 
 function getWordState(key) { if (!state.progress[key]) state.progress[key] = { streak: 0, fav: false }; return state.progress[key]; }
 let cloudSyncTimer = null;
@@ -302,14 +313,30 @@ document.getElementById("confirm-forget-btn").onclick = () => {
 };
   let currentWord = null, lastWordKey = "", locked = false, favMode = false, adTimer = null;
 
+function getFlameSvg(mode) {
+  const c = mode === "active" ? ["#F97316", "#FACC15"] : mode === "frozen" ? ["#0284C7", "#7DD3FC"] : ["#94A3B8", "#CBD5E1"];
+  return `<svg class="flame-svg" viewBox="0 0 24 24" fill="none"><path d="M12.5 2.2C12.5 2.2 17.8 6.4 17.8 12.1C17.8 15.8 15.2 19.2 12 19.8C8.8 19.2 6.2 15.8 6.2 12.1C6.2 9.8 7.3 7.6 8.6 6.1C8.6 6.1 8.4 8.2 9.7 9.1C9.5 6.3 11.1 3.7 12.5 2.2Z" fill="${c}"/><path d="M12 10.5C12 10.5 14.6 12.4 14.6 15.1C14.6 17.1 13.4 18.8 12 19.3C10.6 18.8 9.4 17.1 9.4 15.1C9.4 13.5 10.4 11.8 12 10.5Z" fill="${c}"/></svg>`;
+}
+
 function updateHeader() {
   const learned = WORDS.filter(w => getWordState(w.key).streak >= state.target).length;
   document.getElementById("progress-text").textContent = `${learned} / ${WORDS.length}`;
   document.getElementById("progress-fill").style.width = `${(learned / WORDS.length) * 100}%`;
   document.getElementById("score-text").textContent = state.score;
   const stEl = document.getElementById("daily-streak-text");
-  if (stEl) stEl.textContent = state.dailyStreak + (state.isTop3 && state.hearts > 0 ? "🛡️" : state.freezes > 0 ? "❄️" : "");
+  const badge = document.getElementById("streak-badge");
+  const iconEl = document.getElementById("streak-icon");
+  if (stEl && badge && iconEl) {
+    const today = getDayStr(0);
+    const isActive = state.dailyStreak > 0 && state.lastStreakDate === today;
+    const isFrozen = !isActive && state.dailyStreak > 0 && state.streakFrozenDate === today;
+    const mode = isActive ? "active" : isFrozen ? "frozen" : "dim";
+    badge.className = `score-badge streak-${mode}`;
+    iconEl.innerHTML = getFlameSvg(mode);
+    stEl.textContent = `${state.dailyStreak}${state.freezes > 0 ? "❄️" : ""}`;
+  }
 }
+
 
 function startFavMode() { favMode = true; document.getElementById("fav-mode-banner").style.display = "flex"; switchTab("test", document.getElementById("tab-test")); }
 function exitFavMode() { favMode = false; document.getElementById("fav-mode-banner").style.display = "none"; pickNextWord(); }
