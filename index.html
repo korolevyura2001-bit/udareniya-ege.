@@ -815,6 +815,100 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       saveState(); updateHeader();
       appendEge4Block();
     };
+
+  const tmEge4 = document.getElementById("tm-ege4");
+  const screenTest = document.getElementById("screen-test");
+  const favBanner = document.getElementById("fav-mode-banner");
+  if (tmEge4 && tmEge4.parentNode && screenTest && favBanner) {
+    const bBlitz = document.createElement("button");
+    bBlitz.id = "tm-blitz";
+    bBlitz.textContent = "⚡ Блиц";
+    bBlitz.style.cssText = "flex:1;padding:9px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font-weight:700;font-size:13px;cursor:pointer;";
+    tmEge4.parentNode.appendChild(bBlitz);
+
+    const blitzArea = document.createElement("div");
+    blitzArea.id = "blitz-area";
+    blitzArea.style.display = "none";
+    screenTest.insertBefore(blitzArea, favBanner);
+    bBlitz.onclick = () => setTestMode("blitz");
+  }
+
+  let blitzTimer = null;
+  const origSetMode = window.setTestMode;
+  window.setTestMode = function(m) {
+    clearInterval(blitzTimer);
+    const bA = document.getElementById("blitz-area");
+    const bB = document.getElementById("tm-blitz");
+    if (bB) {
+      bB.style.background = m === "blitz" ? "#3B82F6" : "var(--card)";
+      bB.style.color = m === "blitz" ? "#fff" : "var(--text)";
+      bB.style.borderColor = m === "blitz" ? "#3B82F6" : "var(--border)";
+    }
+    if (m === "blitz") {
+      origSetMode("learn");
+      const qA = document.getElementById("quiz-area"), dA = document.getElementById("done-area");
+      if (qA) qA.style.display = "none";
+      if (dA) dA.style.display = "none";
+      if (bA) { bA.style.display = "block"; startBlitz(); }
+    } else {
+      if (bA) bA.style.display = "none";
+      origSetMode(m);
+    }
+  };
+    function startBlitz() {
+    const bA = document.getElementById("blitz-area");
+    if (!bA) return;
+    const list = [...WORDS].sort(() => Math.random() - 0.5).slice(0, 15);
+    let idx = 0, ok = 0, sec = 60, missed = [];
+    const startTs = Date.now();
+
+    function renderBlitzStep() {
+      if (idx >= list.length || sec <= 0) {
+        clearInterval(blitzTimer);
+        const spent = Math.min(60, Math.max(1, Math.round((Date.now() - startTs) / 1000)));
+        if (ok >= 10) {
+          state.score += 5;
+          const today = getDayStr(0);
+          if (state.todayDate !== today) { state.todayDate = today; state.todaySolved = 0; }
+          state.todaySolved += 3;
+          if (state.todaySolved >= 5 && state.lastStreakDate !== today) { state.dailyStreak += 1; state.lastStreakDate = today; }
+          saveState(); updateHeader();
+        }
+        const missHtml = missed.length
+          ? `<div style="text-align:left;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);"><div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">ОШИБКИ В БЛИЦЕ (добавлены в Словарь):</div>${missed.map(w => `<div style="font-size:14px;font-weight:700;color:#EF4444;margin-bottom:4px;">• ${w.correct}</div>`).join("")}</div>`
+          : `<div style="margin-top:10px;color:#10B981;font-weight:700;font-size:14px;">Ни одной ошибки — уровень 100 баллов!</div>`;
+        bA.innerHTML = `<div class="word-card" style="padding:22px 18px;"><div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;">⚡ РЕЗУЛЬТАТ БЛИЦА</div><div style="font-size:30px;font-weight:800;margin-bottom:4px;">${ok} из ${list.length}</div><div style="font-size:13px;color:var(--muted);">Время: ${spent} сек ${ok >= 10 ? "• +5 ★" : ""}</div>${missHtml}<button id="blitz-retry" class="primary-btn" style="margin-top:16px;margin-bottom:0;">Пройти ещё раз</button></div>`;
+        document.getElementById("blitz-retry").onclick = startBlitz;
+        return;
+      }
+      const w = list[idx];
+      const bad = w.options.filter(o => o !== w.correct);
+      const wrongOpt = bad[Math.floor(Math.random() * bad.length)] || w.lower;
+      const pair = [w.correct, wrongOpt].sort(() => Math.random() - 0.5);
+      bA.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:var(--muted);"><span>Слово ${idx + 1} из ${list.length}</span><span id="blitz-clock" style="color:${sec <= 10 ? "#EF4444" : "var(--primary)"};">⏱ ${sec} сек</span></div><div class="word-card" style="padding:24px 16px;margin-bottom:14px;"><div class="word-title">${w.lower}</div><div class="word-hint">${w.hint || "Выберите верное ударение"}</div></div><div class="options-list">${pair.map(o => `<button class="opt-btn blitz-opt">${o}</button>`).join("")}</div>`;
+      bA.querySelectorAll(".blitz-opt").forEach(btn => {
+        btn.onclick = () => {
+          if (btn.textContent === w.correct) {
+            ok++; playTone(true);
+            state.mistakes = state.mistakes.filter(k => k !== w.key);
+          } else {
+            playTone(false); missed.push(w);
+            state.mistakes = state.mistakes.filter(k => k !== w.key);
+            state.mistakes.unshift(w.key);
+            if (state.mistakes.length > 30) state.mistakes.pop();
+          }
+          saveState(); idx++; renderBlitzStep();
+        };
+      });
+    }
+
+    renderBlitzStep();
+    blitzTimer = setInterval(() => {
+      sec--;
+      const cl = document.getElementById("blitz-clock");
+      if (cl) { cl.textContent = `⏱ ${sec} сек`; if (sec <= 10) cl.style.color = "#EF4444"; }
+      if (sec <= 0) renderBlitzStep();
+    }, 1000);
   }
 })();
 </script>
