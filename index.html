@@ -660,6 +660,7 @@ function appendEge4Block() {
     appendEge4Block();
   };
 }
+  function renderFav() {
   const c = document.getElementById("fav-list"), trainBtn = document.getElementById("train-fav-btn");
   c.innerHTML = ""; const favs = WORDS.filter(w => getWordState(w.key).fav);
   if (favs.length === 0) { trainBtn.style.display = "none"; c.innerHTML = `<div class="empty-msg">Нажимайте на звёздочку ⭐ рядом со словом,<br>чтобы сохранить сложные случаи сюда.</div>`; return; }
