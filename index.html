@@ -622,5 +622,201 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 
 </script>
+  <script>
+(function() {
+  if (!Array.isArray(state.mistakes)) state.mistakes = [];
+
+  const screenTest = document.getElementById("screen-test");
+  const favBanner = document.getElementById("fav-mode-banner");
+  if (screenTest && favBanner) {
+    const tabs = document.createElement("div");
+    tabs.style.cssText = "display:flex;gap:6px;margin-bottom:12px;";
+    tabs.innerHTML = `<button id="tm-learn" style="flex:1;padding:9px;border-radius:12px;border:1.5px solid #3B82F6;background:#3B82F6;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">Учить слова</button><button id="tm-ege4" style="flex:1;padding:9px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font-weight:700;font-size:13px;cursor:pointer;">Задание 4 ЕГЭ</button>`;
+    const egeArea = document.createElement("div");
+    egeArea.id = "ege4-area";
+    egeArea.style.display = "none";
+    screenTest.insertBefore(tabs, favBanner);
+    screenTest.insertBefore(egeArea, favBanner);
+    document.getElementById("tm-learn").onclick = () => setTestMode("learn");
+    document.getElementById("tm-ege4").onclick = () => setTestMode("ege4");
+  }
+
+  const dfDone = document.getElementById("df-done");
+  const dictList = document.getElementById("dict-list");
+  if (dfDone && dfDone.parentNode && dictList) {
+    const mBtn = document.createElement("button");
+    mBtn.id = "df-mistakes";
+    mBtn.textContent = state.mistakes.length ? `Ошибки (${state.mistakes.length})` : "Ошибки";
+    mBtn.style.cssText = "flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:700;font-size:12px;cursor:pointer;";
+    mBtn.onclick = () => setDictFilter("mistakes");
+    dfDone.parentNode.appendChild(mBtn);
+
+    const mBar = document.createElement("div");
+    mBar.id = "mistakes-bar";
+    mBar.style.cssText = "display:none;gap:8px;margin-bottom:12px;";
+    mBar.innerHTML = `<button id="start-m-btn" class="primary-btn" style="flex:1;padding:10px;font-size:13px;margin:0;">🎯 Отработать ошибки</button><button id="clear-m-btn" style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-weight:700;font-size:12px;cursor:pointer;">Очистить</button>`;
+    dictList.parentNode.insertBefore(mBar, dictList);
+    document.getElementById("start-m-btn").onclick = startMistakesMode;
+    document.getElementById("clear-m-btn").onclick = () => { state.mistakes = []; saveState(); renderDict(); showMsg("Список ошибок очищен"); };
+  }
+
+  const origHandle = handleAnswer;
+  handleAnswer = function(btn, chosen) {
+    const wKey = currentWord ? currentWord.key : null;
+    const isRight = currentWord && chosen === currentWord.correct;
+    origHandle.apply(this, arguments);
+    if (!wKey) return;
+    if (isRight) {
+      state.mistakes = state.mistakes.filter(k => k !== wKey);
+    } else {
+      state.mistakes = state.mistakes.filter(k => k !== wKey);
+      state.mistakes.unshift(wKey);
+      if (state.mistakes.length > 30) state.mistakes.pop();
+    }
+    saveState();
+  };
+  const origPick = pickNextWord;
+  pickNextWord = function() {
+    if (window.mistakesOnly) {
+      const next = WORDS.find(w => w.key === state.mistakes[0]);
+      if (next) { currentWord = next; lastWordKey = currentWord.key; renderQuestion(); return; }
+      exitMistakesMode();
+      showMsg("🎉 Все ошибки отработаны!");
+      return;
+    }
+    origPick.apply(this, arguments);
+  };
+
+  setDictFilter = function(f) {
+    dictFilter = f;
+    ["all", "todo", "done", "mistakes"].forEach(k => {
+      const b = document.getElementById("df-" + k);
+      if (!b) return;
+      b.style.background = k === f ? "#3B82F6" : "var(--card)";
+      b.style.color = k === f ? "#fff" : "var(--text)";
+      b.style.borderColor = k === f ? "#3B82F6" : "var(--border)";
+    });
+    renderDict();
+  };
+
+  const origRenderDict = renderDict;
+  renderDict = function() {
+    const mBtn = document.getElementById("df-mistakes");
+    const mBar = document.getElementById("mistakes-bar");
+    if (mBtn) mBtn.textContent = state.mistakes.length ? `Ошибки (${state.mistakes.length})` : "Ошибки";
+    if (mBar) mBar.style.display = dictFilter === "mistakes" && state.mistakes.length ? "flex" : "none";
+    if (dictFilter !== "mistakes") return origRenderDict.apply(this, arguments);
+    const q = document.getElementById("dict-search").value.trim().toLowerCase();
+    const c = document.getElementById("dict-list");
+    c.innerHTML = "";
+    const items = state.mistakes.map(k => WORDS.find(w => w.key === k)).filter(w => w && w.lower.includes(q));
+    if (!items.length) { c.innerHTML = `<div class="empty-msg">Ошибок пока нет — отличная работа!</div>`; return; }
+    items.forEach(w => c.appendChild(createWordRow(w)));
+  };
+
+  function startMistakesMode() {
+    if (!state.mistakes.length) return;
+    const nav = document.getElementById("tab-test");
+    if (nav) switchTab("test", nav);
+    setTestMode("learn");
+    const banner = document.getElementById("fav-mode-banner");
+    if (banner) {
+      banner.style.display = "flex";
+      banner.innerHTML = `<span>🎯 Работа над ошибками (${state.mistakes.length})</span><button class="mode-exit" onclick="exitMistakesMode()">Выйти</button>`;
+    }
+    window.mistakesOnly = true;
+    pickNextWord();
+  }
+
+  window.exitMistakesMode = function() {
+    window.mistakesOnly = false;
+    const banner = document.getElementById("fav-mode-banner");
+    if (banner) {
+      banner.style.display = "none";
+      banner.innerHTML = `<span>⭐ Мои слова (бесконечный повтор)</span><button class="mode-exit" onclick="exitFavMode()">Выйти</button>`;
+    }
+    pickNextWord();
+  };
+  window.setTestMode = function(m) {
+    const bL = document.getElementById("tm-learn"), bE = document.getElementById("tm-ege4");
+    const qA = document.getElementById("quiz-area"), dA = document.getElementById("done-area"), eA = document.getElementById("ege4-area");
+    if (bL && bE) {
+      bL.style.background = m === "learn" ? "#3B82F6" : "var(--card)";
+      bL.style.color = m === "learn" ? "#fff" : "var(--text)";
+      bL.style.borderColor = m === "learn" ? "#3B82F6" : "var(--border)";
+      bE.style.background = m === "ege4" ? "#3B82F6" : "var(--card)";
+      bE.style.color = m === "ege4" ? "#fff" : "var(--text)";
+      bE.style.borderColor = m === "ege4" ? "#3B82F6" : "var(--border)";
+    }
+    if (m === "ege4") {
+      if (qA) qA.style.display = "none";
+      if (dA) dA.style.display = "none";
+      if (eA) { eA.style.display = "block"; if (!eA.children.length) appendEge4Block(); }
+    } else {
+      if (eA) eA.style.display = "none";
+      if (qA) qA.style.display = "block";
+      pickNextWord();
+    }
+  };
+
+  function appendEge4Block() {
+    const eA = document.getElementById("ege4-area");
+    if (!eA) return;
+    const num = eA.children.length + 1;
+    const pool = WORDS.filter(w => w.options && w.options.length > 1).sort(() => Math.random() - 0.5).slice(0, 5);
+    const okCount = 2 + Math.floor(Math.random() * 3);
+    const okIdx = new Set([0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, okCount));
+    const items = pool.map((w, i) => {
+      if (okIdx.has(i)) return { w, shown: w.correct, isRight: true };
+      const bad = w.options.filter(o => o !== w.correct);
+      const pick = bad[Math.floor(Math.random() * bad.length)] || w.correct;
+      return { w, shown: pick, isRight: pick === w.correct };
+    });
+    const card = document.createElement("div");
+    card.className = "word-card";
+    card.style.cssText = "padding:16px;margin-bottom:14px;text-align:left;";
+    const rowsHtml = items.map((it, idx) => `<div id="e4r-${num}-${idx}" style="padding:7px 10px;border-radius:10px;margin-bottom:5px;font-size:15px;font-weight:600;border:1px solid transparent;">${idx + 1}) ${it.shown} <span style="font-size:12px;color:var(--muted);font-weight:400;">${it.w.hint ? "(" + it.w.hint + ")" : ""}</span></div>`).join("");
+    card.innerHTML = `<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">ЗАДАНИЕ №4 • БЛОК #${num} (выпишите номера слов с ВЕРНЫМ ударением)</div>${rowsHtml}<div style="display:flex;gap:8px;margin-top:10px;"><input id="e4in-${num}" type="tel" maxlength="5" placeholder="Например: 134" style="flex:1;padding:10px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-size:16px;font-weight:700;letter-spacing:2px;"><button id="e4btn-${num}" class="primary-btn" style="padding:10px 16px;margin:0;width:auto;">Проверить</button></div><div id="e4res-${num}" style="margin-top:8px;font-size:13px;font-weight:700;"></div>`;
+    eA.appendChild(card);
+    const inp = document.getElementById(`e4in-${num}`), btn = document.getElementById(`e4btn-${num}`);
+    btn.onclick = () => {
+      const raw = (inp.value || "").replace(/[^1-5]/g, "");
+      if (!raw) { showMsg("Введите цифры от 1 до 5"); return; }
+      const userSet = new Set(raw.split(""));
+      const rightNums = items.map((it, i) => it.isRight ? String(i + 1) : "").filter(Boolean);
+      const rightSet = new Set(rightNums);
+      inp.disabled = true; btn.disabled = true; btn.style.opacity = "0.5";
+      const allOk = userSet.size === rightSet.size && [...rightSet].every(d => userSet.has(d));
+      items.forEach((it, idx) => {
+        const r = document.getElementById(`e4r-${num}-${idx}`);
+        if (!r) return;
+        if (it.isRight) {
+          r.style.background = "rgba(16,185,129,0.14)"; r.style.borderColor = "#10B981"; r.style.color = "#059669";
+        } else {
+          r.style.background = "rgba(239,68,68,0.12)"; r.style.borderColor = "#EF4444"; r.style.color = "#DC2626";
+          r.innerHTML += ` <span style="font-weight:700;">→ ${it.w.correct}</span>`;
+          state.mistakes = state.mistakes.filter(k => k !== it.w.key); state.mistakes.unshift(it.w.key);
+        }
+      });
+      if (state.mistakes.length > 30) state.mistakes = state.mistakes.slice(0, 30);
+      const digitsHtml = [...userSet].sort().map(d => `<span style="display:inline-block;padding:2px 8px;border-radius:8px;margin-right:4px;background:${rightSet.has(d) ? "rgba(16,185,129,0.18);color:#059669" : "rgba(239,68,68,0.18);color:#DC2626"};">${d}</span>`).join("");
+      const resEl = document.getElementById(`e4res-${num}`);
+      if (allOk) {
+        playTone(true); state.score += 3;
+        const today = getDayStr(0);
+        if (state.todayDate !== today) { state.todayDate = today; state.todaySolved = 0; }
+        state.todaySolved += 2;
+        if (state.todaySolved >= 5 && state.lastStreakDate !== today) { state.dailyStreak += 1; state.lastStreakDate = today; }
+        resEl.innerHTML = `✅ Верно! Ваши цифры: ${digitsHtml} (+3 ★)`;
+      } else {
+        playTone(false);
+        resEl.innerHTML = `❌ Ваши цифры: ${digitsHtml} • Правильный ответ: <span style="color:#059669;">${rightNums.join("")}</span>`;
+      }
+      saveState(); updateHeader();
+      appendEge4Block();
+    };
+  }
+})();
+</script>
 </body>
 </html>
