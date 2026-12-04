@@ -189,7 +189,7 @@ const WORDS = DATA.split(",").map((entry, idx) => {
   for (let i = 0; i < lower.length; i++) {
     if (VOWELS.includes(lower[i])) {
       let v = lower.slice(0, i) + lower[i].toUpperCase() + lower.slice(i + 1);
-      if (lower[i] === "е" && raw.includes("Ё")) v = lower.slice(0, i) + "Ё" + lower.slice(i + 1);
+      if (lower[i] === "ё") v = lower.slice(0, i) + "Ё" + lower.slice(i + 1);
       options.push(v);
     }
   }
@@ -847,6 +847,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     bBlitz.style.borderColor = m === "blitz" ? "#3B82F6" : "var(--border)";
     if (m === "blitz") {
       origSetMode("learn");
+      const bL = document.getElementById("tm-learn"); if (bL) { bL.style.background = "var(--card)"; bL.style.color = "var(--text)"; bL.style.borderColor = "var(--border)"; }
       const qA = document.getElementById("quiz-area"), dA = document.getElementById("done-area");
       if (qA) qA.style.display = "none";
       if (dA) dA.style.display = "none";
