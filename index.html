@@ -978,25 +978,28 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   }
   bulbBtn.onclick = showMnemoTip;
 
-  const origRenderQ = window.renderQuestion;
-  window.renderQuestion = function() {
-    origRenderQ.apply(this, arguments);
+  function syncBulb() {
     const hEl = document.getElementById("word-hint");
     const card = hEl ? hEl.parentElement : null;
     if (card && !document.getElementById("mnemo-bulb")) {
       card.style.position = "relative";
       card.appendChild(bulbBtn);
     }
-    const hasTip = currentWord && MNEMO[currentWord.lower.replace("ё", "е")];
+    const hasTip = typeof currentWord !== "undefined" && currentWord && MNEMO[currentWord.lower.replace("ё", "е")];
     bulbBtn.style.display = hasTip ? "flex" : "none";
-  };
+  }
+
+  const hTarget = document.getElementById("word-hint");
+  if (hTarget && hTarget.parentElement) {
+    new MutationObserver(syncBulb).observe(hTarget.parentElement, { childList: true, subtree: true, characterData: true });
+  }
+  syncBulb();
 
   const origHandle = window.handleAnswer;
   window.handleAnswer = function(btn, isOk) {
     origHandle.apply(this, arguments);
     if (!isOk) showMnemoTip();
   };
-  if (typeof renderQuestion === "function" && currentWord) renderQuestion();
 })();
 </script>
 </body>
