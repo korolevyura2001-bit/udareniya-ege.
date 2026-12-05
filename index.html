@@ -981,8 +981,8 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   const origRenderQ = window.renderQuestion;
   window.renderQuestion = function() {
     origRenderQ.apply(this, arguments);
-    const wEl = document.getElementById("current-word");
-    const card = wEl ? wEl.closest(".word-card") : null;
+    const hEl = document.getElementById("word-hint");
+    const card = hEl ? hEl.parentElement : null;
     if (card && !document.getElementById("mnemo-bulb")) {
       card.style.position = "relative";
       card.appendChild(bulbBtn);
