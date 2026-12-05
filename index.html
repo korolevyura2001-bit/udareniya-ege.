@@ -354,12 +354,15 @@ function pickNextWord() {
     return;
   }
   document.getElementById("quiz-area").style.display = "block"; document.getElementById("done-area").style.display = "none";
-  let pool = available.length > 1 ? available.filter(w => w.key !== lastWordKey) : available;
-  let totalWeight = 0;
-  const weightedPool = pool.map(w => { const st = getWordState(w.key).streak; const weight = favMode ? 1 : Math.max(1, (state.target - st) * 2); totalWeight += weight; return { word: w, weight }; });
+  window.recentKeys = window.recentKeys || [];
+let pool = available.filter(w => !window.recentKeys.includes(w.key));
+if (!pool.length) pool = available.length > 1 ? available.filter(w => w.key !== lastWordKey) : available;
+let totalWeight = 0;
+const weightedPool = pool.map(w => { const st = getWordState(w.key).streak || 0; const weight = Math.max(1, Math.round(100 / Math.pow(3, st))); totalWeight += weight; return { w, weight }; });
   let rand = Math.random() * totalWeight;
-  for (const item of weightedPool) { if (rand < item.weight) { currentWord = item.word; break; } rand -= item.weight; }
-  lastWordKey = currentWord.key; renderQuestion();
+  for (const item of weightedPool) { if (rand < item.weight) { currentWord = item.w; break; } rand -= item.weight; }
+  lastWordKey = currentWord.key;   window.recentKeys.push(currentWord.key); if (window.recentKeys.length > Math.min(10, Math.floor(available.length / 2))) window.recentKeys.shift();
+renderQuestion();
 }
 
 function renderQuestion() {
