@@ -962,17 +962,41 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     "наверняка": "НавернякА — как издавнА, добелА"
   };
 
+  const bulbBtn = document.createElement("button");
+  bulbBtn.id = "mnemo-bulb";
+  bulbBtn.textContent = "💡";
+  bulbBtn.title = "Подсказка для запоминания";
+  bulbBtn.style.cssText = "position:absolute;top:12px;left:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;width:32px;height:32px;font-size:16px;cursor:pointer;display:none;align-items:center;justify-content:center;";
+
+  function showMnemoTip() {
+    if (!currentWord) return;
+    const tip = MNEMO[currentWord.lower.replace("ё", "е")];
+    const hEl = document.getElementById("word-hint");
+    if (tip && hEl) {
+      hEl.innerHTML = `<span style="display:inline-block;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;">💡 ${tip}</span>`;
+    }
+  }
+  bulbBtn.onclick = showMnemoTip;
+
+  const origRenderQ = window.renderQuestion;
+  window.renderQuestion = function() {
+    origRenderQ.apply(this, arguments);
+    const wEl = document.getElementById("current-word");
+    const card = wEl ? wEl.closest(".word-card") : null;
+    if (card && !document.getElementById("mnemo-bulb")) {
+      card.style.position = "relative";
+      card.appendChild(bulbBtn);
+    }
+    const hasTip = currentWord && MNEMO[currentWord.lower.replace("ё", "е")];
+    bulbBtn.style.display = hasTip ? "flex" : "none";
+  };
+
   const origHandle = window.handleAnswer;
   window.handleAnswer = function(btn, isOk) {
     origHandle.apply(this, arguments);
-    if (!isOk && currentWord) {
-      const tip = MNEMO[currentWord.lower];
-      const hEl = document.getElementById("word-hint");
-      if (tip && hEl) {
-        hEl.innerHTML = `<span style="display:inline-block;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;">💡 ${tip}</span>`;
-      }
-    }
+    if (!isOk) showMnemoTip();
   };
+  if (typeof renderQuestion === "function" && currentWord) renderQuestion();
 })();
 </script>
 </body>
