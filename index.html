@@ -1098,12 +1098,11 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     if (!isOk) showMnemoTip(false);
   };
 
-  const origRenderDict = window.renderDict;
-  window.renderDict = function() {
-    origRenderDict.apply(this, arguments);
+  function addDictBulbs() {
     document.querySelectorAll(".dict-row").forEach(row => {
+      if (row.querySelector(".dict-bulb")) return;
       const wordEl = row.querySelector("strong, .dict-word, div > div:first-child");
-      if (!wordEl || row.querySelector(".dict-bulb")) return;
+      if (!wordEl) return;
       const rawText = wordEl.childNodes[0] ? wordEl.childNodes[0].textContent.trim() : "";
       if (!rawText) return;
       const tip = rawText.includes("Ё")
@@ -1131,7 +1130,10 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       };
       actions.insertBefore(b, actions.firstChild);
     });
-  };
+  }
+
+  new MutationObserver(addDictBulbs).observe(document.body, { childList: true, subtree: true });
+  addDictBulbs();
 })();
 </script>
 </body>
