@@ -1058,15 +1058,22 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   bulbBtn.title = "Подсказка для запоминания";
   bulbBtn.style.cssText = "position:absolute;top:12px;left:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;width:32px;height:32px;font-size:16px;cursor:pointer;display:none;align-items:center;justify-content:center;";
 
-  function showMnemoTip() {
+  function showMnemoTip(toggle = false) {
     if (!currentWord) return;
-    const tip = currentWord.correct.includes("Ё") ? "В этом слове пишется буква Ё — она всегда ударная!" : MNEMO[currentWord.lower.replace("ё", "е")];
     const hEl = document.getElementById("word-hint");
-    if (tip && hEl) {
-      hEl.innerHTML = `<span style="display:inline-block;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;">💡 ${tip}</span>`;
+    if (!hEl) return;
+    if (toggle && hEl.querySelector(".mnemo-active")) {
+      hEl.innerHTML = currentWord.hint || "Выберите вариант с верным ударением";
+      return;
+    }
+    const tip = currentWord.correct.includes("Ё")
+      ? "В этом слове пишется буква Ё — она всегда ударная!"
+      : MNEMO[currentWord.lower.replace("ё", "е")];
+    if (tip) {
+      hEl.innerHTML = `<span class="mnemo-active" style="display:inline-block;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;">💡 ${tip}</span>`;
     }
   }
-  bulbBtn.onclick = showMnemoTip;
+  bulbBtn.onclick = () => showMnemoTip(true);
 
   function syncBulb() {
     const hEl = document.getElementById("word-hint");
@@ -1088,7 +1095,42 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   const origHandle = window.handleAnswer;
   window.handleAnswer = function(btn, isOk) {
     origHandle.apply(this, arguments);
-    if (!isOk) showMnemoTip();
+    if (!isOk) showMnemoTip(false);
+  };
+
+  const origRenderDict = window.renderDict;
+  window.renderDict = function() {
+    origRenderDict.apply(this, arguments);
+    document.querySelectorAll(".dict-row").forEach(row => {
+      const wordEl = row.querySelector("strong, .dict-word, div > div:first-child");
+      if (!wordEl || row.querySelector(".dict-bulb")) return;
+      const rawText = wordEl.childNodes[0] ? wordEl.childNodes[0].textContent.trim() : "";
+      if (!rawText) return;
+      const tip = rawText.includes("Ё")
+        ? "В этом слове пишется буква Ё — она всегда ударная!"
+        : MNEMO[rawText.toLowerCase().replace("ё", "е")];
+      if (!tip) return;
+
+      const actions = row.querySelector(".forget-btn, .star-btn")?.parentElement;
+      if (!actions) return;
+
+      const b = document.createElement("button");
+      b.className = "dict-bulb";
+      b.textContent = "💡";
+      b.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:10px;width:34px;height:34px;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin-right:6px;";
+      b.onclick = (e) => {
+        e.stopPropagation();
+        let box = row.querySelector(".dict-tip-box");
+        if (box) { box.remove(); return; }
+        box = document.createElement("div");
+        box.className = "dict-tip-box";
+        box.style.cssText = "margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:12.5px;width:100%;box-sizing:border-box;";
+        box.textContent = `💡 ${tip}`;
+        row.style.flexWrap = "wrap";
+        row.appendChild(box);
+      };
+      actions.insertBefore(b, actions.firstChild);
+    });
   };
 })();
 </script>
