@@ -557,18 +557,37 @@ function markWordKnown() {
 }
 
 function createWordRow(w) {
-  const st = getWordState(w.key), row = document.createElement("div"); row.className = "word-item";
-  const formatted = w.correct.replace(/([А-ЯЁ])/, "<span>$1</span>");
-  const isLearned = st.streak >= state.target;
-  const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено</span>` : `Прогресс: ${st.streak} / ${state.target}`;
-  const actionBtnHtml = isLearned
-    ? `<button class="forget-btn" title="Вернуть в тест">↺</button>`
-    : `<button class="know-btn" title="Уже знаю слово" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;width:28px;height:28px;color:#10B981;font-weight:700;cursor:pointer;margin-right:4px">✓</button>`;
-  row.innerHTML = `<div class="word-item-left"><div class="word-stressed">${formatted} ${w.hint ? `<small style="color:var(--muted);font-weight:400">(${w.hint})</small>` : ""}</div><div class="word-status">${statusHtml}</div></div><div class="word-actions">${actionBtnHtml}<button class="item-star ${st.fav ? "active" : ""}">★</button></div>`;
-  if (isLearned) row.querySelector(".forget-btn").onclick = () => askForget(w.key, w.lower);
-  else row.querySelector(".know-btn").onclick = () => { st.streak = state.target; saveState(); updateHeader(); if (document.getElementById("screen-dict").classList.contains("active")) renderDict(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); if (currentWord && currentWord.key === w.key) pickNextWord(); };
-  row.querySelector(".item-star").onclick = (e) => { st.fav = !st.fav; e.target.classList.toggle("active", st.fav); saveState(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); };
-  return row;
+    const st = getWordState(w.key), row = document.createElement("div");
+    row.className = "word-item";
+    row.style.flexWrap = "wrap";
+    const formatted = w.correct.replace(/([А-ЯЁ])/, "<span>$1</span>");
+    const isLearned = st.streak >= state.target;
+    const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено</span>` : `Прогресс: ${st.streak} / ${state.target}`;
+    const actionBtnHtml = isLearned
+      ? `<button class="forget-btn" title="Вернуть в тест">↺</button>`
+      : `<button class="know-btn" title="Уже знаю слово" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;width:28px;height:28px;color:#10B981;font-weight:700;cursor:pointer;margin-right:4px;">✓</button>`;
+    const mnemoTip = (typeof MNEMO !== "undefined")
+      ? (w.correct.includes("Ё") ? "В этом слове пишется буква Ё — она всегда ударная!" : MNEMO[w.lower.replace("ё", "е")])
+      : "";
+    const bulbHtml = mnemoTip
+      ? `<button class="dict-bulb" title="Подсказка" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;width:28px;height:28px;font-size:14px;cursor:pointer;margin-right:4px;">💡</button>`
+      : "";
+    row.innerHTML = `<div class="word-item-left"><div class="word-stressed">${formatted} ${w.hint ? `<small style="color:var(--muted);font-weight:400">(${w.hint})</small>` : ""}</div><div class="word-status">${statusHtml}</div></div><div class="word-actions">${bulbHtml}${actionBtnHtml}<button class="item-star ${st.fav ? "active" : ""}">★</button></div>`;
+    if (mnemoTip) {
+      row.querySelector(".dict-bulb").onclick = () => {
+        let box = row.querySelector(".dict-tip-box");
+        if (box) { box.remove(); return; }
+        box = document.createElement("div");
+        box.className = "dict-tip-box";
+        box.style.cssText = "margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:12.5px;width:100%;box-sizing:border-box;";
+        box.textContent = `💡 ${mnemoTip}`;
+        row.appendChild(box);
+      };
+    }
+    if (isLearned) row.querySelector(".forget-btn").onclick = () => askForget(w.key, w.lower);
+    else row.querySelector(".know-btn").onclick = () => { st.streak = state.target; saveState(); updateHeader(); if (document.getElementById("screen-dict").classList.contains("active")) renderDict(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); if (currentWord && currentWord.key === w.key) pickNextWord(); };
+    row.querySelector(".item-star").onclick = (e) => { st.fav = !st.fav; e.target.classList.toggle("active", st.fav); saveState(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); };
+    return row;
 }
 
 
@@ -914,7 +933,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       if (sec <= 0) renderBlitzStep();
     }, 1000);
   }
-  const MNEMO = {
+  window.MNEMO = {
     "аэропорты": "Один аэропОрт — много аэропОрты (как тОрты)",
     "банты": "Надеваем бАнты, завязываем шАрфы — ударение на 1-й слог",
     "бороду": "Погладить бОроду — ударение на первый слог",
@@ -1098,42 +1117,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     if (!isOk) showMnemoTip(false);
   };
 
-  function addDictBulbs() {
-    document.querySelectorAll("button").forEach(star => {
-      if (star.textContent.trim() !== "★" || star.id === "test-fav-btn") return;
-      const actions = star.parentElement;
-      const row = actions ? actions.parentElement : null;
-      if (!row || row.querySelector(".dict-bulb")) return;
-
-      const rawText = row.textContent.split("Прогресс")[0].replace(/\(.*?\)/g, "").replace(/[✓★💡]/g, "").trim();
-      if (!rawText) return;
-
-      const tip = rawText.includes("Ё")
-        ? "В этом слове пишется буква Ё — она всегда ударная!"
-        : MNEMO[rawText.toLowerCase().replace("ё", "е")];
-      if (!tip) return;
-
-      const b = document.createElement("button");
-      b.className = "dict-bulb";
-      b.textContent = "💡";
-      b.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:10px;width:34px;height:34px;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin-right:6px;";
-      b.onclick = (e) => {
-        e.stopPropagation();
-        let box = row.querySelector(".dict-tip-box");
-        if (box) { box.remove(); return; }
-        box = document.createElement("div");
-        box.className = "dict-tip-box";
-        box.style.cssText = "margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:12.5px;width:100%;box-sizing:border-box;";
-        box.textContent = `💡 ${tip}`;
-        row.style.flexWrap = "wrap";
-        row.appendChild(box);
-      };
-      actions.insertBefore(b, actions.firstChild);
-    });
-  }
-
-  new MutationObserver(addDictBulbs).observe(document.body, { childList: true, subtree: true });
-  addDictBulbs();
+  
 })();
 </script>
 </body>
