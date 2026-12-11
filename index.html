@@ -1103,7 +1103,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       if (row.querySelector(".dict-bulb")) return;
       const wordEl = row.querySelector("strong, .dict-word, div > div:first-child");
       if (!wordEl) return;
-      const rawText = wordEl.textContent.replace(/\(.*?\)/g, "").trim();
+      const rawText = wordEl.textContent.split("Прогресс")[0].replace(/\(.*?\)/g, "").trim();
       if (!rawText) return;
       const tip = rawText.includes("Ё")
         ? "В этом слове пишется буква Ё — она всегда ударная!"
