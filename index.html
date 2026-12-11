@@ -1099,19 +1099,19 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   };
 
   function addDictBulbs() {
-    document.querySelectorAll(".dict-row").forEach(row => {
-      if (row.querySelector(".dict-bulb")) return;
-      const wordEl = row.querySelector("strong, .dict-word, div > div:first-child");
-      if (!wordEl) return;
-      const rawText = wordEl.textContent.split("Прогресс")[0].replace(/\(.*?\)/g, "").trim();
+    document.querySelectorAll("button").forEach(star => {
+      if (star.textContent.trim() !== "★" || star.id === "test-fav-btn") return;
+      const actions = star.parentElement;
+      const row = actions ? actions.parentElement : null;
+      if (!row || row.querySelector(".dict-bulb")) return;
+
+      const rawText = row.textContent.split("Прогресс")[0].replace(/\(.*?\)/g, "").replace(/[✓★💡]/g, "").trim();
       if (!rawText) return;
+
       const tip = rawText.includes("Ё")
         ? "В этом слове пишется буква Ё — она всегда ударная!"
         : MNEMO[rawText.toLowerCase().replace("ё", "е")];
       if (!tip) return;
-
-      const actions = row.querySelector(".forget-btn, .star-btn")?.parentElement;
-      if (!actions) return;
 
       const b = document.createElement("button");
       b.className = "dict-bulb";
