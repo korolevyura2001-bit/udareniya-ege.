@@ -1117,20 +1117,18 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     if (!isOk) showMnemoTip(false);
   };
 
-  // === ВИЗУАЛЬНЫЙ АПГРЕЙД 10/10: SVG + АНИМАЦИИ + ВИБРАЦИЯ (ПО УМОЛЧАНИЮ ВЫКЛ) ===
+  // === ЕДИНЫЕ ВЕКТОРНЫЕ SVG-ИКОНКИ (БЕЗ СМАЙЛИКОВ, ВИБРАЦИИ И ПРЫЖКОВ) ===
   const styleV10 = document.createElement("style");
   styleV10.textContent = `
-    @keyframes cardPopIn { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    @keyframes cardShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-    .v10-pop { animation: cardPopIn 0.24s cubic-bezier(.22,1,.36,1); }
-    .v10-shake { animation: cardShake 0.28s ease; }
-    .svg-ico { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.1; fill: none; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+    .svg-ico { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.1; fill: none; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; flex-shrink: 0; }
   `;
   document.head.appendChild(styleV10);
 
   const ICONS = {
-    bulb: `<svg class="svg-ico" style="color:#F59E0B" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`,
-    zap: `<svg class="svg-ico" style="width:15px;height:15px;color:#F59E0B;margin-right:4px" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    bulb: `<svg class="svg-ico" style="width:19px;height:19px;color:#F59E0B" viewBox="0 0 24 24"><path fill="rgba(245,158,11,0.25)" d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5Z"/><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 2v1"/><path d="M4.9 4.9l.7.7"/><path d="M19.1 4.9l-.7.7"/></svg>`,
+    zap: `<svg class="svg-ico" style="width:15px;height:15px;color:#F59E0B;margin-right:4px" viewBox="0 0 24 24"><polygon fill="rgba(245,158,11,0.25)" points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    flame: `<svg class="svg-ico" style="width:16px;height:16px;color:#F97316;margin-right:3px" viewBox="0 0 24 24"><path fill="rgba(249,115,22,0.25)" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+    check: `<svg class="svg-ico" style="width:16px;height:16px;color:#10B981;margin-right:4px" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
     target: `<svg class="svg-ico" style="width:20px;height:20px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
     star: `<svg class="svg-ico" style="width:20px;height:20px" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
     book: `<svg class="svg-ico" style="width:20px;height:20px" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
@@ -1142,6 +1140,18 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     document.querySelectorAll(".dict-bulb").forEach(b => { if (!b.querySelector("svg")) b.innerHTML = ICONS.bulb; });
     const blitzBtn = document.getElementById("mode-blitz");
     if (blitzBtn && !blitzBtn.querySelector("svg")) blitzBtn.innerHTML = `${ICONS.zap} Блиц`;
+
+    const knowBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Уже знаю это слово"));
+    if (knowBtn && !knowBtn.querySelector("svg")) {
+      knowBtn.innerHTML = `${ICONS.check} Уже знаю это слово (убрать из теста)`;
+    }
+
+    const streakEl = document.getElementById("streak-count")?.parentElement;
+    if (streakEl && !streakEl.querySelector("svg")) {
+      const num = document.getElementById("streak-count").textContent;
+      streakEl.innerHTML = `${ICONS.flame}<span id="streak-count">${num}</span>`;
+    }
+
     const navMap = { "nav-test": ICONS.target, "nav-fav": ICONS.star, "nav-dict": ICONS.book, "nav-help": ICONS.heart };
     Object.entries(navMap).forEach(([id, svg]) => {
       const btn = document.getElementById(id);
@@ -1153,68 +1163,6 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   }
   new MutationObserver(upgradeIcons).observe(document.body, { childList: true, subtree: true });
   upgradeIcons();
-
-  // Вибрация по умолчанию ВЫКЛЮЧЕНА до ручного включения в Настройках
-  let vibroEnabled = localStorage.getItem("vibro_enabled") === "1";
-  function buzz(pattern) {
-    if (vibroEnabled && navigator.vibrate) {
-      try { navigator.vibrate(pattern); } catch (e) {}
-    }
-  }
-
-  const prevHandleV10 = window.handleAnswer;
-  window.handleAnswer = function(btn, isOk) {
-    prevHandleV10.apply(this, arguments);
-    buzz(isOk ? 18 : [35, 45, 35]);
-    const card = document.getElementById("word-hint")?.parentElement;
-    if (card) {
-      card.classList.remove("v10-pop", "v10-shake");
-      void card.offsetWidth;
-      card.classList.add(isOk ? "v10-pop" : "v10-shake");
-    }
-  };
-
-  if (typeof window.pickNextWord === "function") {
-    const prevPick = window.pickNextWord;
-    window.pickNextWord = function() {
-      prevPick.apply(this, arguments);
-      const card = document.getElementById("word-hint")?.parentElement;
-      if (card) {
-        card.classList.remove("v10-pop", "v10-shake");
-        void card.offsetWidth;
-        card.classList.add("v10-pop");
-      }
-    };
-  }
-
-  // Переключатель вибрации в окне Настроек (шестерёнка)
-  function injectVibroSetting() {
-    const doneBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.trim() === "Готово");
-    const container = doneBtn ? doneBtn.parentElement : null;
-    if (!container || document.getElementById("vibro-toggle-row")) return;
-
-    const row = document.createElement("div");
-    row.id = "vibro-toggle-row";
-    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:11px 14px;margin:12px 0;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-weight:700;font-size:14px;";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    const syncBtn = () => {
-      btn.textContent = vibroEnabled ? "Вкл" : "Выкл";
-      btn.style.cssText = `padding:6px 14px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;color:#fff;background:${vibroEnabled ? "#2563EB" : "#64748B"};transition:background 0.2s;`;
-    };
-    syncBtn();
-    btn.onclick = () => {
-      vibroEnabled = !vibroEnabled;
-      localStorage.setItem("vibro_enabled", vibroEnabled ? "1" : "0");
-      if (vibroEnabled) buzz(25);
-      syncBtn();
-    };
-    row.innerHTML = `<span>Вибрация при ответах</span>`;
-    row.appendChild(btn);
-    container.insertBefore(row, doneBtn);
-  }
-  new MutationObserver(injectVibroSetting).observe(document.body, { childList: true, subtree: true });
-  injectVibroSetting();
 })();
 </script>
 </body>
