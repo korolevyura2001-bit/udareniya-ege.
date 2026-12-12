@@ -1106,7 +1106,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     const favBtn = card ? card.querySelector("button:not(#mnemo-bulb)") : null;
     if (favBtn && !favBtn.dataset.aligned) {
       favBtn.dataset.aligned = "1";
-      favBtn.style.cssText = "position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:12px;border:1px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;padding:0 0 7px 0;line-height:1;";
+      favBtn.style.cssText = "position:absolute;top:11px;right:14px;width:36px;height:36px;border-radius:12px;border:1px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;padding:0 0 2px 0;line-height:1;";
     }
     const hasTip = typeof currentWord !== "undefined" && currentWord && (currentWord.correct.includes("Ё") || MNEMO[currentWord.lower.replace("ё", "е")]);
     bulbBtn.style.display = hasTip ? "flex" : "none";
