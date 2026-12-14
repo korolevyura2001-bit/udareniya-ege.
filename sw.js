@@ -1,4 +1,4 @@
-const CACHE_NAME = "orthoepy-ege-cache-v42";
+const CACHE_NAME = "orthoepy-ege-cache-v43";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", e => {
@@ -17,12 +17,18 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || !e.request.url.startsWith(self.location.origin)) return;
   e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request))
+    caches.match(e.request).then(cached => {
+      const fetchPromise = fetch(e.request)
+        .then(res => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
+          }
+          return res;
+        })
+        .catch(() => null);
+
+      return cached || fetchPromise;
+    })
   );
 });
