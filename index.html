@@ -1191,6 +1191,376 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   }
   new MutationObserver(upgradeIcons).observe(document.body, { childList: true, subtree: true });
   upgradeIcons();
+  // === УМНЫЕ ВЕСА (ВЕЗДЕ), АНТИ-ПОВТОР НА 7 ИГР, ИТОГИ БЛИЦА (15 СЛОВ) И ЕГЭ 4 ===
+  const SMART_KEY = "orthoepy_smart_v1";
+  let smartData = { weights: {}, recentQueue: [], egeHighlight: "user" };
+  try {
+    const savedSmart = JSON.parse(localStorage.getItem(SMART_KEY) || "null");
+    if (savedSmart) smartData = { ...smartData, ...savedSmart };
+  } catch (e) {}
+  function saveSmart() {
+    try { localStorage.setItem(SMART_KEY, JSON.stringify(smartData)); } catch (e) {}
+  }
+
+  function getWordWeight(key) {
+    const w = smartData.weights[key];
+    return typeof w === "number" ? Math.min(100, Math.max(3, w)) : 40;
+  }
+
+  function updateWordWeight(key, isCorrect) {
+    if (!key) return;
+    let cur = getWordWeight(key);
+    if (isCorrect) {
+      cur = Math.max(3, Math.round(cur / 3));
+    } else {
+      cur = Math.min(100, cur + 15);
+    }
+    smartData.weights[key] = cur;
+    saveSmart();
+  }
+
+  function pickWeightedBatch(pool, count, useAntiRepeat) {
+    let available = pool.slice();
+    if (useAntiRepeat && smartData.recentQueue.length) {
+      const blocked = new Set(smartData.recentQueue);
+      const fresh = available.filter(w => !blocked.has(w.key));
+      if (fresh.length >= count) available = fresh;
+    }
+    const chosen = [];
+    const temp = available.slice();
+    while (chosen.length < count && temp.length > 0) {
+      const total = temp.reduce((s, w) => s + getWordWeight(w.key), 0);
+      let r = Math.random() * total;
+      let idx = 0;
+      for (let i = 0; i < temp.length; i++) {
+        r -= getWordWeight(temp[i].key);
+        if (r <= 0) { idx = i; break; }
+      }
+      chosen.push(temp[idx]);
+      temp.splice(idx, 1);
+    }
+    if (useAntiRepeat && chosen.length) {
+      chosen.forEach(w => {
+        smartData.recentQueue = smartData.recentQueue.filter(k => k !== w.key);
+        smartData.recentQueue.push(w.key);
+      });
+      if (smartData.recentQueue.length > 105) {
+        smartData.recentQueue = smartData.recentQueue.slice(-105);
+      }
+      saveSmart();
+    }
+    return chosen;
+  }
+
+  const prevPickSmart = window.pickNextWord;
+  window.pickNextWord = function() {
+    if (window.mistakesOnly && typeof prevPickSmart === "function") {
+      return prevPickSmart.apply(this, arguments);
+    }
+    if (typeof WORDS !== "undefined" && WORDS.length) {
+      let pool = WORDS;
+      if (typeof mode !== "undefined" && mode === "fav" && state.favs?.length) {
+        pool = WORDS.filter(w => state.favs.includes(w.key));
+      } else if (typeof state !== "undefined" && state.target) {
+        const unlearned = WORDS.filter(w => ((state.progress?.[w.key]?.streak || 0) < state.target));
+        if (unlearned.length) pool = unlearned;
+      }
+      if (pool.length > 1 && typeof currentWord !== "undefined" && currentWord) {
+        pool = pool.filter(w => w.key !== currentWord.key);
+      }
+      const next = pickWeightedBatch(pool, 1, false)[0];
+      if (next) {
+        currentWord = next;
+        lastWordKey = next.key;
+        if (typeof renderQuestion === "function") renderQuestion();
+        return;
+      }
+    }
+    if (typeof prevPickSmart === "function") prevPickSmart.apply(this, arguments);
+  };
+
+  const prevHandleSmart = window.handleAnswer;
+  window.handleAnswer = function(btn, chosen) {
+    const wKey = (typeof currentWord !== "undefined" && currentWord) ? currentWord.key : null;
+    const isRight = (typeof currentWord !== "undefined" && currentWord) && chosen === currentWord.correct;
+    prevHandleSmart.apply(this, arguments);
+    if (wKey) updateWordWeight(wKey, isRight);
+  };
+  function toggleFavSmart(key, btnEl) {
+    if (!state.favs) state.favs = [];
+    const idx = state.favs.indexOf(key);
+    if (idx >= 0) {
+      state.favs.splice(idx, 1);
+      if (btnEl) { btnEl.textContent = "☆"; btnEl.style.color = "var(--muted)"; }
+    } else {
+      state.favs.unshift(key);
+      if (btnEl) { btnEl.textContent = "★"; btnEl.style.color = "#F59E0B"; }
+    }
+    saveState();
+    updateHeader();
+  }
+
+  document.addEventListener("click", (e) => {
+    const blitzTab = e.target.closest("#tm-blitz");
+    if (blitzTab) {
+      e.stopImmediatePropagation();
+      runSmartBlitzMode();
+    }
+    const egeTab = e.target.closest("#tm-ege4");
+    if (egeTab) {
+      e.stopImmediatePropagation();
+      runSmartEgeMode();
+    }
+  }, true);
+
+  let smartBlitzTimer = null;
+  function runSmartBlitzMode() {
+    clearInterval(smartBlitzTimer);
+    const bL = document.getElementById("tm-learn"), bE = document.getElementById("tm-ege4"), bB = document.getElementById("tm-blitz");
+    [bL, bE, bB].forEach(b => {
+      if (!b) return;
+      const active = b === bB;
+      b.style.background = active ? "#3B82F6" : "var(--card)";
+      b.style.color = active ? "#fff" : "var(--text)";
+      b.style.borderColor = active ? "#3B82F6" : "var(--border)";
+    });
+    const qA = document.getElementById("quiz-area"), dA = document.getElementById("done-area"), eA = document.getElementById("ege4-area"), blitzArea = document.getElementById("blitz-area");
+    if (qA) qA.style.display = "none";
+    if (dA) dA.style.display = "none";
+    if (eA) eA.style.display = "none";
+    if (!blitzArea) return;
+    blitzArea.style.display = "block";
+
+    const list = pickWeightedBatch(WORDS, 15, true);
+    let idx = 0, ok = 0, sec = 60;
+    const history = [];
+    const startTs = Date.now();
+
+    function renderStep() {
+      if (idx >= list.length || sec <= 0) {
+        clearInterval(smartBlitzTimer);
+        const spent = Math.min(60, Math.max(1, Math.round((Date.now() - startTs) / 1000)));
+        if (ok >= 10) {
+          state.score += 5;
+          const today = getDayStr(0);
+          if (state.todayDate !== today) { state.todayDate = today; state.todaySolved = 0; }
+          state.todaySolved += 3;
+          if (state.todaySolved >= 5 && state.lastStreakDate !== today) { state.dailyStreak += 1; state.lastStreakDate = today; }
+          saveState(); updateHeader();
+        }
+        const rowsHtml = history.map((item, i) => {
+          const isFav = state.favs?.includes(item.w.key);
+          const bg = item.isOk ? "rgba(16,185,129,0.13)" : "rgba(239,68,68,0.13)";
+          const bd = item.isOk ? "#10B981" : "#EF4444";
+          const col = item.isOk ? "#059669" : "#DC2626";
+          return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;background:${bg};border:1px solid ${bd};margin-bottom:6px;">
+            <span style="font-size:14px;font-weight:700;color:${col};">${i + 1}. ${item.w.correct}</span>
+            <button type="button" class="sb-fav-btn" data-key="${item.w.key}" style="background:none;border:none;font-size:20px;cursor:pointer;padding:0 4px;line-height:1;color:${isFav ? "#F59E0B" : "var(--muted)"};">${isFav ? "★" : "☆"}</button>
+          </div>`;
+        }).join("");
+
+        blitzArea.innerHTML = `<div class="word-card" style="padding:20px 16px;">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">РЕЗУЛЬТАТ БЛИЦА</div>
+          <div style="font-size:28px;font-weight:800;margin-bottom:4px;">${ok} из ${list.length}</div>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Время: ${spent} сек ${ok >= 10 ? "• +5 ★" : ""}</div>
+          <div style="text-align:left;max-height:320px;overflow-y:auto;padding-right:2px;">${rowsHtml || '<div style="text-align:center;color:var(--muted);">Нет отвеченных слов</div>'}</div>
+          <button id="sb-retry" class="primary-btn" style="margin-top:14px;margin-bottom:0;">Пройти ещё раз</button>
+        </div>`;
+        blitzArea.querySelectorAll(".sb-fav-btn").forEach(b => {
+          b.onclick = () => toggleFavSmart(b.dataset.key, b);
+        });
+        document.getElementById("sb-retry").onclick = runSmartBlitzMode;
+        return;
+      }
+
+      const w = list[idx];
+      const bad = w.options.filter(o => o !== w.correct);
+      const wrongOpt = bad[Math.floor(Math.random() * bad.length)] || w.lower;
+      const pair = [w.correct, wrongOpt].sort(() => Math.random() - 0.5);
+
+      blitzArea.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:var(--muted);"><span>Слово ${idx + 1} из ${list.length}</span><span id="sb-clock" style="color:${sec <= 10 ? "#EF4444" : "var(--primary)"};">${sec} сек</span></div>
+      <div class="word-card" style="padding:24px 16px;margin-bottom:14px;">
+        <div class="word-title">${w.lower}</div>
+        <div class="word-hint">${w.hint || "Выберите верное ударение"}</div>
+      </div>
+      <div class="options-list">${pair.map(o => `<button class="opt-btn sb-opt">${o}</button>`).join("")}</div>`;
+
+      blitzArea.querySelectorAll(".sb-opt").forEach(btn => {
+        btn.onclick = () => {
+          const isOk = btn.textContent === w.correct;
+          updateWordWeight(w.key, isOk);
+          history.push({ w, isOk });
+          if (isOk) {
+            ok++; playTone(true);
+            state.mistakes = state.mistakes.filter(k => k !== w.key);
+          } else {
+            playTone(false);
+            state.mistakes = state.mistakes.filter(k => k !== w.key);
+            state.mistakes.unshift(w.key);
+            if (state.mistakes.length > 30) state.mistakes.pop();
+          }
+          saveState(); idx++;
+          renderStep();
+        };
+      });
+    }
+
+    renderStep();
+    smartBlitzTimer = setInterval(() => {
+      sec--;
+      const cl = document.getElementById("sb-clock");
+      if (cl) { cl.textContent = `${sec} сек`; if (sec <= 10) cl.style.color = "#EF4444"; }
+      if (sec <= 0) renderStep();
+    }, 1000);
+  }
+  function runSmartEgeMode() {
+    clearInterval(smartBlitzTimer);
+    const bL = document.getElementById("tm-learn"), bE = document.getElementById("tm-ege4"), bB = document.getElementById("tm-blitz");
+    [bL, bE, bB].forEach(b => {
+      if (!b) return;
+      const active = b === bE;
+      b.style.background = active ? "#3B82F6" : "var(--card)";
+      b.style.color = active ? "#fff" : "var(--text)";
+      b.style.borderColor = active ? "#3B82F6" : "var(--border)";
+    });
+    const qA = document.getElementById("quiz-area"), dA = document.getElementById("done-area"), eA = document.getElementById("ege4-area"), blitzArea = document.getElementById("blitz-area");
+    if (qA) qA.style.display = "none";
+    if (dA) dA.style.display = "none";
+    if (blitzArea) blitzArea.style.display = "none";
+    if (!eA) return;
+    eA.style.display = "block";
+    if (!eA.children.length) appendSmartEgeBlock();
+  }
+
+  function appendSmartEgeBlock() {
+    const eA = document.getElementById("ege4-area");
+    if (!eA) return;
+    const num = eA.children.length + 1;
+    const validWords = WORDS.filter(w => w.options && w.options.length > 1);
+    const pool = pickWeightedBatch(validWords, 5, true);
+    const okCount = 2 + Math.floor(Math.random() * 3);
+    const okIdx = new Set([0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, okCount));
+    const items = pool.map((w, i) => {
+      if (okIdx.has(i)) return { w, shown: w.correct, isRight: true };
+      const bad = w.options.filter(o => o !== w.correct);
+      const pick = bad[Math.floor(Math.random() * bad.length)] || w.lower;
+      return { w, shown: pick, isRight: pick === w.correct };
+    });
+
+    const card = document.createElement("div");
+    card.className = "word-card";
+    card.style.cssText = "padding:16px;margin-bottom:14px;text-align:left;";
+    const rowsHtml = items.map((it, idx) => {
+      const isFav = state.favs?.includes(it.w.key);
+      return `<div id="se4r-${num}-${idx}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;margin-bottom:5px;font-size:15px;font-weight:600;border:1px solid transparent;">
+        <div class="se4-text">${idx + 1}) ${it.shown} <span style="font-size:12px;color:var(--muted);font-weight:400;">${it.w.hint ? "(" + it.w.hint + ")" : ""}</span></div>
+        <button type="button" class="se4-fav" data-key="${it.w.key}" style="background:none;border:none;font-size:19px;cursor:pointer;padding:0 2px;line-height:1;flex-shrink:0;color:${isFav ? "#F59E0B" : "var(--muted)"};">${isFav ? "★" : "☆"}</button>
+      </div>`;
+    }).join("");
+
+    card.innerHTML = `<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">ЗАДАНИЕ №4 • БЛОК #${num} (выпишите номера слов с ВЕРНЫМ ударением)</div>${rowsHtml}
+      <div style="display:flex;gap:8px;margin-top:10px;width:100%;"><input id="se4in-${num}" type="tel" maxlength="5" placeholder="Например: 134" style="flex:1;min-width:0;width:100%;padding:10px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-size:16px;font-weight:700;letter-spacing:2px;"><button id="se4btn-${num}" class="primary-btn" style="padding:10px 14px;margin:0;width:auto;flex-shrink:0;">Проверить</button></div>
+      <div id="se4res-${num}" style="margin-top:8px;font-size:13px;font-weight:700;"></div>`;
+    eA.appendChild(card);
+
+    card.querySelectorAll(".se4-fav").forEach(b => {
+      b.onclick = () => toggleFavSmart(b.dataset.key, b);
+    });
+
+    const inp = document.getElementById(`se4in-${num}`), btn = document.getElementById(`se4btn-${num}`);
+    btn.onclick = () => {
+      const raw = (inp.value || "").replace(/[^1-5]/g, "");
+      if (!raw) { showMsg("Введите цифры от 1 до 5"); return; }
+      const userSet = new Set(raw.split(""));
+      const rightNums = items.map((it, i) => it.isRight ? String(i + 1) : "").filter(Boolean);
+      const rightSet = new Set(rightNums);
+      inp.disabled = true; btn.disabled = true; btn.style.opacity = "0.5";
+      const allOk = userSet.size === rightSet.size && [...rightSet].every(d => userSet.has(d));
+
+      items.forEach((it, idx) => {
+        const r = document.getElementById(`se4r-${num}-${idx}`);
+        const txtDiv = r ? r.querySelector(".se4-text") : null;
+        const digit = String(idx + 1);
+        const picked = userSet.has(digit);
+        const wordUserOk = (picked && it.isRight) || (!picked && !it.isRight);
+        updateWordWeight(it.w.key, wordUserOk);
+
+        if (wordUserOk) {
+          state.mistakes = state.mistakes.filter(k => k !== it.w.key);
+        } else {
+          state.mistakes = state.mistakes.filter(k => k !== it.w.key);
+          state.mistakes.unshift(it.w.key);
+        }
+
+        if (!r) return;
+        if (smartData.egeHighlight === "norm") {
+          if (it.isRight) {
+            r.style.background = "rgba(16,185,129,0.14)"; r.style.borderColor = "#10B981"; r.style.color = "#059669";
+          } else {
+            r.style.background = "rgba(239,68,68,0.12)"; r.style.borderColor = "#EF4444"; r.style.color = "#DC2626";
+            if (txtDiv) txtDiv.innerHTML += ` <span style="font-weight:700;">→ ${it.w.correct}</span>`;
+          }
+        } else {
+          if (picked && it.isRight) {
+            r.style.background = "rgba(16,185,129,0.15)"; r.style.borderColor = "#10B981"; r.style.color = "#059669";
+          } else if (picked && !it.isRight) {
+            r.style.background = "rgba(239,68,68,0.14)"; r.style.borderColor = "#EF4444"; r.style.color = "#DC2626";
+            if (txtDiv) txtDiv.innerHTML += ` <span style="font-weight:700;">→ ${it.w.correct}</span>`;
+          } else if (!picked && it.isRight) {
+            r.style.background = "rgba(245,158,11,0.16)"; r.style.borderColor = "#F59E0B"; r.style.color = "#D97706";
+          } else {
+            r.style.background = "rgba(148,163,184,0.12)"; r.style.borderColor = "var(--border)"; r.style.color = "var(--muted)";
+            if (txtDiv) txtDiv.innerHTML += ` <span style="font-weight:600;">→ ${it.w.correct}</span>`;
+          }
+        }
+      });
+
+      if (state.mistakes.length > 30) state.mistakes = state.mistakes.slice(0, 30);
+      const digitsHtml = [...userSet].sort().map(d => `<span style="display:inline-block;padding:2px 8px;border-radius:8px;margin-right:4px;background:${rightSet.has(d) ? "rgba(16,185,129,0.18);color:#059669" : "rgba(239,68,68,0.18);color:#DC2626"};">${d}</span>`).join("");
+      const resEl = document.getElementById(`se4res-${num}`);
+      if (allOk) {
+        playTone(true); state.score += 3;
+        const today = getDayStr(0);
+        if (state.todayDate !== today) { state.todayDate = today; state.todaySolved = 0; }
+        state.todaySolved += 2;
+        if (state.todaySolved >= 5 && state.lastStreakDate !== today) { state.dailyStreak += 1; state.lastStreakDate = today; }
+        resEl.innerHTML = `✓ Верно! Ваши цифры: ${digitsHtml} (+3 ★)`;
+      } else {
+        playTone(false);
+        resEl.innerHTML = `✕ Ваши цифры: ${digitsHtml} • Правильный ответ: <span style="color:#059669;">${rightNums.join("")}</span>`;
+      }
+      saveState(); updateHeader();
+      appendSmartEgeBlock();
+    };
+  }
+
+  function injectEgeHighlightSetting() {
+    const doneBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.trim() === "Готово");
+    const container = doneBtn ? doneBtn.parentElement : null;
+    if (!container || document.getElementById("ege-hl-setting")) return;
+
+    const row = document.createElement("div");
+    row.id = "ege-hl-setting";
+    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;margin:12px 0;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-weight:700;font-size:13px;";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const syncBtn = () => {
+      const isUser = smartData.egeHighlight !== "norm";
+      btn.textContent = isUser ? "По ответу" : "По норме";
+      btn.style.cssText = "padding:6px 12px;border-radius:10px;border:none;font-weight:700;font-size:12px;cursor:pointer;color:#fff;background:#3B82F6;flex-shrink:0;";
+    };
+    syncBtn();
+    btn.onclick = () => {
+      smartData.egeHighlight = (smartData.egeHighlight === "norm") ? "user" : "norm";
+      saveSmart();
+      syncBtn();
+    };
+    row.innerHTML = `<span>Подсветка в ЕГЭ</span>`;
+    row.appendChild(btn);
+    container.insertBefore(row, doneBtn);
+  }
+  new MutationObserver(injectEgeHighlightSetting).observe(document.body, { childList: true, subtree: true });
+  injectEgeHighlightSetting();
 })();
 </script>
 </body>
