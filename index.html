@@ -1546,7 +1546,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     btn.type = "button";
     const syncBtn = () => {
       const isUser = smartData.egeHighlight !== "norm";
-      btn.textContent = isUser ? "По ответу" : "По норме";
+      btn.textContent = isUser ? "⇄ Мои ошибки" : "⇄ Все слова";
       btn.style.cssText = "padding:6px 12px;border-radius:10px;border:none;font-weight:700;font-size:12px;cursor:pointer;color:#fff;background:#3B82F6;flex-shrink:0;";
     };
     syncBtn();
