@@ -1553,7 +1553,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     const bUser = document.getElementById("ehl-user");
     const bNorm = document.getElementById("ehl-norm");
     const syncBtns = () => {
-      const acc = (typeof themeExtra !== "undefined" && themeExtra.accent) ? themeExtra.accent : "#3B82F6";
+      const acc = (JSON.parse(localStorage.getItem("orthoepy_theme_extra_v1") || "{}").accent) || "#3B82F6";
       const isUser = smartData.egeHighlight !== "norm";
       bUser.style.background = isUser ? acc : "var(--card)";
       bUser.style.color = isUser ? "#fff" : "var(--text)";
