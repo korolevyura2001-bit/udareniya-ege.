@@ -1854,7 +1854,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     });
   }
 
-  new MutationObserver(refreshAllTargetBadges).observe(document.body, { childList: true, subtree: true });
+  
   setInterval(refreshAllTargetBadges, 600);
   refreshAllTargetBadges();
 })();
