@@ -1542,23 +1542,29 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
 
     const row = document.createElement("div");
     row.id = "ege-hl-setting";
-    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;margin:12px 0;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-weight:700;font-size:13px;";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    const syncBtn = () => {
-      const isUser = smartData.egeHighlight !== "norm";
-      btn.textContent = isUser ? "⇄ Мои ошибки" : "⇄ Все слова";
-      btn.style.cssText = "padding:6px 12px;border-radius:10px;border:none;font-weight:700;font-size:12px;cursor:pointer;color:#fff;background:#3B82F6;flex-shrink:0;";
-    };
-    syncBtn();
-    btn.onclick = () => {
-      smartData.egeHighlight = (smartData.egeHighlight === "norm") ? "user" : "norm";
-      saveSmart();
-      syncBtn();
-    };
-    row.innerHTML = `<span>Подсветка в ЕГЭ</span>`;
-    row.appendChild(btn);
+    row.style.cssText = "margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);";
+    row.innerHTML = `<div style="font-weight:700;font-size:13px;margin-bottom:8px;text-align:left;">Подсветка в ЕГЭ</div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" id="ehl-user" style="flex:1;padding:8px;border-radius:10px;border:1.5px solid var(--border);font-weight:700;font-size:12px;cursor:pointer;transition:0.2s;">Мои ошибки</button>
+        <button type="button" id="ehl-norm" style="flex:1;padding:8px;border-radius:10px;border:1.5px solid var(--border);font-weight:700;font-size:12px;cursor:pointer;transition:0.2s;">Все слова</button>
+      </div>`;
     container.insertBefore(row, doneBtn);
+
+    const bUser = document.getElementById("ehl-user");
+    const bNorm = document.getElementById("ehl-norm");
+    const syncBtns = () => {
+      const acc = (typeof themeExtra !== "undefined" && themeExtra.accent) ? themeExtra.accent : "#3B82F6";
+      const isUser = smartData.egeHighlight !== "norm";
+      bUser.style.background = isUser ? acc : "var(--card)";
+      bUser.style.color = isUser ? "#fff" : "var(--text)";
+      bUser.style.borderColor = isUser ? acc : "var(--border)";
+      bNorm.style.background = !isUser ? acc : "var(--card)";
+      bNorm.style.color = !isUser ? "#fff" : "var(--text)";
+      bNorm.style.borderColor = !isUser ? acc : "var(--border)";
+    };
+    syncBtns();
+    bUser.onclick = () => { smartData.egeHighlight = "user"; saveSmart(); syncBtns(); };
+    bNorm.onclick = () => { smartData.egeHighlight = "norm"; saveSmart(); syncBtns(); };
   }
   new MutationObserver(injectEgeHighlightSetting).observe(document.body, { childList: true, subtree: true });
   injectEgeHighlightSetting();
@@ -1623,7 +1629,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
 
     const box = document.createElement("div");
     box.id = "glass-accent-box";
-    box.style.cssText = "padding:10px 12px;margin:10px 0;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:13px;font-weight:700;";
+    box.style.cssText = "padding:12px;margin:10px 0;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:13px;font-weight:700;";
 
     const colors = [
       { hex: "#3B82F6", name: "Синий" },
@@ -1634,28 +1640,38 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     ];
 
     box.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
         <span>Стеклянный режим</span>
-        <button type="button" id="glass-toggle-btn" style="padding:6px 12px;border-radius:10px;border:none;font-weight:700;font-size:12px;cursor:pointer;color:#fff;"></button>
+        <button type="button" id="glass-toggle-btn" aria-label="Стеклянный режим" style="width:52px;height:28px;border-radius:999px;border:none;padding:3px;cursor:pointer;position:relative;transition:background 0.25s;display:flex;align-items:center;">
+          <span id="glass-toggle-knob" style="width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,0.22);transition:transform 0.25s;display:block;"></span>
+        </button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <span>Цвет акцента</span>
         <div id="accent-dots" style="display:flex;gap:8px;">
-          ${colors.map(c => `<button type="button" data-hex="${c.hex}" title="${c.name}" style="width:24px;height:24px;border-radius:50%;background:${c.hex};border:2px solid #fff;box-shadow:0 0 0 1.5px var(--border);cursor:pointer;padding:0;"></button>`).join("")}
+          ${colors.map(c => `<button type="button" data-hex="${c.hex}" title="${c.name}" style="width:24px;height:24px;border-radius:50%;background:${c.hex};border:2px solid #fff;box-shadow:0 0 0 1.5px var(--border);cursor:pointer;padding:0;transition:transform 0.15s;"></button>`).join("")}
         </div>
       </div>
     `;
     container.insertBefore(box, doneBtn);
 
     const gBtn = document.getElementById("glass-toggle-btn");
+    const gKnob = document.getElementById("glass-toggle-knob");
     const syncUI = () => {
-      gBtn.textContent = themeExtra.glass ? "⇄ Вкл" : "⇄ Выкл";
-      gBtn.style.background = themeExtra.glass ? themeExtra.accent : "#94A3B8";
+      gBtn.style.background = themeExtra.glass ? themeExtra.accent : "#CBD5E1";
+      gKnob.style.transform = themeExtra.glass ? "translateX(24px)" : "translateX(0px)";
       box.querySelectorAll("#accent-dots button").forEach(dot => {
         const active = dot.dataset.hex === themeExtra.accent;
         dot.style.transform = active ? "scale(1.2)" : "scale(1)";
         dot.style.boxShadow = active ? `0 0 0 2px ${dot.dataset.hex}` : "0 0 0 1.5px var(--border)";
       });
+      const bUser = document.getElementById("ehl-user");
+      const bNorm = document.getElementById("ehl-norm");
+      if (bUser && bNorm) {
+        const isUser = smartData.egeHighlight !== "norm";
+        bUser.style.background = isUser ? themeExtra.accent : "var(--card)";
+        bNorm.style.background = !isUser ? themeExtra.accent : "var(--card)";
+      }
     };
     syncUI();
 
