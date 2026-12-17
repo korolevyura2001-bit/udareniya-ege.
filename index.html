@@ -1814,11 +1814,19 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     if (quizCard && typeof currentWord !== "undefined" && currentWord) {
       let qBtn = document.getElementById("quiz-wt-btn");
       if (!qBtn) {
-        qBtn = makeTargetMiniBtn(currentWord.key);
-        qBtn.id = "quiz-wt-btn";
-        qBtn.style.cssText += "position:absolute;top:12px;right:54px;width:36px;height:36px;border-radius:12px;font-size:15px;margin:0;";
-        if (getComputedStyle(quizCard).position === "static") quizCard.style.position = "relative";
-        quizCard.appendChild(qBtn);
+          qBtn = makeTargetMiniBtn(currentWord.key);
+          qBtn.id = "quiz-wt-btn";
+          qBtn.style.setProperty("position", "absolute", "important");
+          qBtn.style.setProperty("top", "12px", "important");
+          qBtn.style.setProperty("left", "auto", "important");
+          qBtn.style.setProperty("right", "54px", "important");
+          qBtn.style.setProperty("width", "36px", "important");
+          qBtn.style.setProperty("height", "36px", "important");
+          qBtn.style.setProperty("border-radius", "12px", "important");
+          qBtn.style.setProperty("font-size", "15px", "important");
+          qBtn.style.setProperty("margin", "0", "important");
+          if (getComputedStyle(quizCard).position === "static") quizCard.style.position = "relative";
+          quizCard.appendChild(qBtn);
       } else if (qBtn.dataset.key !== currentWord.key) {
         qBtn.dataset.key = currentWord.key;
         const isCustom = customTargets[currentWord.key] !== undefined;
