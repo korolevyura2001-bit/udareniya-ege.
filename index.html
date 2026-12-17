@@ -1700,10 +1700,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     });
   }
 
-  new MutationObserver(() => {
-    applyThemeExtra();
-    injectGlassAndAccentSettings();
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "data-theme"] });
+  
   injectGlassAndAccentSettings();
   // === ИНДИВИДУАЛЬНАЯ ЦЕЛЬ ПОВТОРЕНИЙ ДЛЯ КАЖДОГО СЛОВА (1..10 И ∞) ===
   const CUSTOM_TARGETS_KEY = "orthoepy_custom_targets_v1";
@@ -1855,7 +1852,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   }
 
   
-  setInterval(refreshAllTargetBadges, 600);
+  setInterval(refreshAllTargetBadges, 1500);
   refreshAllTargetBadges();
 })();
 </script>
