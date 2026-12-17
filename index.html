@@ -1573,7 +1573,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   let themeExtra = { glass: false, accent: "#3B82F6" };
   try {
     const savedTE = JSON.parse(localStorage.getItem(THEME_EXTRA_KEY) || "null");
-    if (savedTE) themeExtra = { ...themeExtra, ...savedTE };
+    if (savedTE) Object.assign(themeExtra, savedTE);
   } catch (e) {}
 
   const glassStyleEl = document.createElement("style");
