@@ -526,7 +526,7 @@ function renderDict() {
   c.innerHTML = "";
   const items = WORDS.filter(w => {
     if (!w.lower.includes(q)) return false;
-    const isLearned = getWordState(w.key).streak >= state.target;
+    const isLearned = getWordState(w.key).streak >= (window.getWordTarget ? window.getWordTarget(w.key) : state.target);
     if (dictFilter === "done") return isLearned;
     if (dictFilter === "todo") return !isLearned;
     return true;
@@ -562,8 +562,9 @@ function createWordRow(w) {
     row.className = "word-item";
     row.style.flexWrap = "wrap";
     const formatted = w.correct.replace(/([А-ЯЁ])/, "<span>$1</span>");
-    const isLearned = st.streak >= state.target;
-    const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено</span>` : `Прогресс: ${st.streak} / ${state.target}`;
+    const wTarget = window.getWordTarget ? window.getWordTarget(w.key) : state.target;
+const isLearned = st.streak >= wTarget;
+const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено</span>` : `Прогресс: ${st.streak} / ${wTarget === Infinity ? "∞" : wTarget}`;
     const actionBtnHtml = isLearned
       ? `<button class="forget-btn" title="Вернуть в тест">↺</button>`
       : `<button class="know-btn" title="Уже знаю слово" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;width:28px;height:28px;color:#10B981;font-weight:700;cursor:pointer;margin-right:4px;">✓</button>`;
@@ -1704,6 +1705,158 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     injectGlassAndAccentSettings();
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "data-theme"] });
   injectGlassAndAccentSettings();
+  // === ИНДИВИДУАЛЬНАЯ ЦЕЛЬ ПОВТОРЕНИЙ ДЛЯ КАЖДОГО СЛОВА (1..10 И ∞) ===
+  const CUSTOM_TARGETS_KEY = "orthoepy_custom_targets_v1";
+  let customTargets = {};
+  try {
+    const savedCT = JSON.parse(localStorage.getItem(CUSTOM_TARGETS_KEY) || "null");
+    if (savedCT) Object.assign(customTargets, savedCT);
+  } catch (e) {}
+
+  function saveCustomTargets() {
+    try { localStorage.setItem(CUSTOM_TARGETS_KEY, JSON.stringify(customTargets)); } catch (e) {}
+  }
+
+  window.getWordTarget = function(key) {
+    const val = customTargets[key];
+    if (val === "inf" || val === Infinity) return Infinity;
+    if (typeof val === "number" && val >= 1) return val;
+    return (typeof state !== "undefined" && state.target) ? state.target : 3;
+  };
+
+  function getTargetBadgeText(key) {
+    const val = customTargets[key];
+    if (val === "inf" || val === Infinity) return "∞";
+    if (typeof val === "number" && val >= 1) return String(val);
+    return "🎯";
+  }
+
+  window.openWordTargetModal = function(key) {
+    if (!key) return;
+    const old = document.getElementById("wt-modal-overlay");
+    if (old) old.remove();
+
+    const wObj = (typeof WORDS !== "undefined") ? WORDS.find(x => x.key === key) : null;
+    const title = wObj ? wObj.correct : key;
+    const cur = customTargets[key] || "def";
+
+    const overlay = document.createElement("div");
+    overlay.id = "wt-modal-overlay";
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.45);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;";
+
+    const opts = [
+      { id: "def", label: "Общая" },
+      { id: 1, label: "1" },
+      { id: 2, label: "2" },
+      { id: 3, label: "3" },
+      { id: 4, label: "4" },
+      { id: 5, label: "5" },
+      { id: 7, label: "7" },
+      { id: 10, label: "10" },
+      { id: "inf", label: "∞" }
+    ];
+
+    const acc = (typeof themeExtra !== "undefined" && themeExtra.accent) ? themeExtra.accent : "#3B82F6";
+    const gridHtml = opts.map(o => {
+      const active = String(cur) === String(o.id);
+      return `<button type="button" class="wt-opt-btn" data-val="${o.id}" style="padding:10px 6px;border-radius:10px;border:1.5px solid ${active ? acc : "var(--border)"};background:${active ? acc : "var(--bg)"};color:${active ? "#fff" : "var(--text)"};font-weight:800;font-size:14px;cursor:pointer;">${o.label}</button>`;
+    }).join("");
+
+    overlay.innerHTML = `<div style="width:100%;max-width:340px;background:var(--card);color:var(--text);border-radius:18px;padding:18px;border:1px solid var(--border);box-shadow:0 16px 40px rgba(0,0,0,0.22);text-align:center;">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">ЦЕЛЬ ПОВТОРЕНИЙ ДЛЯ СЛОВА</div>
+      <div style="font-size:18px;font-weight:800;margin-bottom:14px;">${title}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">${gridHtml}</div>
+      <button type="button" id="wt-close-btn" style="width:100%;padding:10px;border-radius:12px;border:none;background:var(--bg);color:var(--text);font-weight:700;font-size:14px;cursor:pointer;">Закрыть</button>
+    </div>`;
+
+    document.body.appendChild(overlay);
+    overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+    document.getElementById("wt-close-btn").onclick = () => overlay.remove();
+
+    overlay.querySelectorAll(".wt-opt-btn").forEach(b => {
+      b.onclick = () => {
+        const v = b.dataset.val;
+        if (v === "def") delete customTargets[key];
+        else if (v === "inf") customTargets[key] = "inf";
+        else customTargets[key] = Number(v);
+        saveCustomTargets();
+        overlay.remove();
+        refreshAllTargetBadges();
+        if (typeof updateHeader === "function") updateHeader();
+        if (document.getElementById("screen-dict")?.classList.contains("active") && typeof renderDict === "function") renderDict();
+        if (document.getElementById("screen-fav")?.classList.contains("active") && typeof renderFav === "function") renderFav();
+      };
+    });
+  };
+
+  function makeTargetMiniBtn(key) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "wt-mini-btn";
+    b.dataset.key = key;
+    b.title = "Цель повторений слова";
+    const isCustom = customTargets[key] !== undefined;
+    const acc = (typeof themeExtra !== "undefined" && themeExtra.accent) ? themeExtra.accent : "#3B82F6";
+    b.textContent = getTargetBadgeText(key);
+    b.style.cssText = `background:${isCustom ? acc : "var(--bg)"};color:${isCustom ? "#fff" : "var(--muted)"};border:1px solid ${isCustom ? acc : "var(--border)"};border-radius:8px;min-width:28px;height:28px;padding:0 5px;font-size:12px;font-weight:800;cursor:pointer;margin-right:4px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;`;
+    b.onclick = (e) => { e.stopPropagation(); window.openWordTargetModal(key); };
+    return b;
+  }
+
+  function refreshAllTargetBadges() {
+    const acc = (typeof themeExtra !== "undefined" && themeExtra.accent) ? themeExtra.accent : "#3B82F6";
+    document.querySelectorAll(".wt-mini-btn").forEach(b => {
+      const key = b.dataset.key;
+      const isCustom = customTargets[key] !== undefined;
+      b.textContent = getTargetBadgeText(key);
+      b.style.background = isCustom ? acc : "var(--bg)";
+      b.style.color = isCustom ? "#fff" : "var(--muted)";
+      b.style.borderColor = isCustom ? acc : "var(--border)";
+    });
+    const quizCard = document.querySelector("#quiz-area .word-card");
+    if (quizCard && typeof currentWord !== "undefined" && currentWord) {
+      let qBtn = document.getElementById("quiz-wt-btn");
+      if (!qBtn) {
+        qBtn = makeTargetMiniBtn(currentWord.key);
+        qBtn.id = "quiz-wt-btn";
+        qBtn.style.cssText += "position:absolute;top:12px;left:12px;margin:0;";
+        if (getComputedStyle(quizCard).position === "static") quizCard.style.position = "relative";
+        quizCard.appendChild(qBtn);
+      } else if (qBtn.dataset.key !== currentWord.key) {
+        qBtn.dataset.key = currentWord.key;
+        const isCustom = customTargets[currentWord.key] !== undefined;
+        qBtn.textContent = getTargetBadgeText(currentWord.key);
+        qBtn.style.background = isCustom ? acc : "var(--bg)";
+        qBtn.style.color = isCustom ? "#fff" : "var(--muted)";
+        qBtn.style.borderColor = isCustom ? acc : "var(--border)";
+      }
+    }
+    document.querySelectorAll(".word-actions").forEach(act => {
+      if (act.querySelector(".wt-mini-btn")) return;
+      const star = act.querySelector(".item-star");
+      const row = act.closest(".word-item");
+      const titleEl = row ? row.querySelector(".word-stressed") : null;
+      if (!star || !titleEl) return;
+      const rawTxt = titleEl.textContent.split("(")[0].trim().toLowerCase();
+      const found = (typeof WORDS !== "undefined") ? WORDS.find(w => w.lower === rawTxt || w.correct.toLowerCase() === rawTxt) : null;
+      if (found) act.insertBefore(makeTargetMiniBtn(found.key), star);
+    });
+    document.querySelectorAll(".sb-fav-btn, .se4-fav").forEach(favBtn => {
+      const parent = favBtn.parentElement;
+      if (!parent || parent.querySelector(".wt-mini-btn")) return;
+      const key = favBtn.dataset.key;
+      if (!key) return;
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "display:inline-flex;align-items:center;gap:4px;flex-shrink:0;";
+      parent.insertBefore(wrap, favBtn);
+      wrap.appendChild(makeTargetMiniBtn(key));
+      wrap.appendChild(favBtn);
+    });
+  }
+
+  new MutationObserver(refreshAllTargetBadges).observe(document.body, { childList: true, subtree: true });
+  setInterval(refreshAllTargetBadges, 600);
+  refreshAllTargetBadges();
 })();
 </script>
 </body>
