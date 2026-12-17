@@ -1561,6 +1561,122 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   }
   new MutationObserver(injectEgeHighlightSetting).observe(document.body, { childList: true, subtree: true });
   injectEgeHighlightSetting();
+  // === СТЕКЛЯННАЯ ТЕМА (GLASSMORPHISM) И ПАЛИТРА АКЦЕНТНЫХ ЦВЕТОВ ===
+  const THEME_EXTRA_KEY = "orthoepy_theme_extra_v1";
+  let themeExtra = { glass: false, accent: "#3B82F6" };
+  try {
+    const savedTE = JSON.parse(localStorage.getItem(THEME_EXTRA_KEY) || "null");
+    if (savedTE) themeExtra = { ...themeExtra, ...savedTE };
+  } catch (e) {}
+
+  const glassStyleEl = document.createElement("style");
+  document.head.appendChild(glassStyleEl);
+
+  function applyThemeExtra() {
+    try { localStorage.setItem(THEME_EXTRA_KEY, JSON.stringify(themeExtra)); } catch (e) {}
+    const acc = themeExtra.accent || "#3B82F6";
+    const isDark = document.body.classList.contains("dark") || document.documentElement.getAttribute("data-theme") === "dark";
+
+    let css = `
+      :root { --primary: ${acc} !important; }
+      .primary-btn { background: ${acc} !important; }
+      #tm-learn[style*="#3B82F6"], #tm-ege4[style*="#3B82F6"], #tm-blitz[style*="#3B82F6"],
+      #tm-learn[style*="rgb(59, 130, 246)"], #tm-ege4[style*="rgb(59, 130, 246)"], #tm-blitz[style*="rgb(59, 130, 246)"] {
+        background: ${acc} !important; border-color: ${acc} !important;
+      }
+      nav button.active, .nav-btn.active, .tab-btn.active { color: ${acc} !important; }
+    `;
+
+    if (themeExtra.glass) {
+      css += isDark ? `
+        body {
+          background: radial-gradient(circle at 15% 15%, #1e1b4b 0%, #0f172a 48%, #090d16 100%) fixed !important;
+        }
+        .word-card, .opt-btn, nav, footer, header, .modal-card, [class*="modal"] > div {
+          background: rgba(30, 41, 59, 0.55) !important;
+          backdrop-filter: blur(16px) saturate(160%) !important;
+          -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.14) !important;
+          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35) !important;
+        }
+      ` : `
+        body {
+          background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 50%, #fce7f3 100%) fixed !important;
+        }
+        .word-card, .opt-btn, nav, footer, header, .modal-card, [class*="modal"] > div {
+          background: rgba(255, 255, 255, 0.62) !important;
+          backdrop-filter: blur(16px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.75) !important;
+          box-shadow: 0 8px 28px rgba(31, 38, 135, 0.08) !important;
+        }
+      `;
+    }
+    glassStyleEl.textContent = css;
+  }
+  applyThemeExtra();
+  function injectGlassAndAccentSettings() {
+    const doneBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.trim() === "Готово");
+    const container = doneBtn ? doneBtn.parentElement : null;
+    if (!container || document.getElementById("glass-accent-box")) return;
+
+    const box = document.createElement("div");
+    box.id = "glass-accent-box";
+    box.style.cssText = "padding:10px 12px;margin:10px 0;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:13px;font-weight:700;";
+
+    const colors = [
+      { hex: "#3B82F6", name: "Синий" },
+      { hex: "#8B5CF6", name: "Фиолетовый" },
+      { hex: "#10B981", name: "Изумрудный" },
+      { hex: "#F59E0B", name: "Оранжевый" },
+      { hex: "#EC4899", name: "Розовый" }
+    ];
+
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span>Стеклянный режим</span>
+        <button type="button" id="glass-toggle-btn" style="padding:6px 12px;border-radius:10px;border:none;font-weight:700;font-size:12px;cursor:pointer;color:#fff;"></button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span>Цвет акцента</span>
+        <div id="accent-dots" style="display:flex;gap:8px;">
+          ${colors.map(c => `<button type="button" data-hex="${c.hex}" title="${c.name}" style="width:24px;height:24px;border-radius:50%;background:${c.hex};border:2px solid #fff;box-shadow:0 0 0 1.5px var(--border);cursor:pointer;padding:0;"></button>`).join("")}
+        </div>
+      </div>
+    `;
+    container.insertBefore(box, doneBtn);
+
+    const gBtn = document.getElementById("glass-toggle-btn");
+    const syncUI = () => {
+      gBtn.textContent = themeExtra.glass ? "⇄ Вкл" : "⇄ Выкл";
+      gBtn.style.background = themeExtra.glass ? themeExtra.accent : "#94A3B8";
+      box.querySelectorAll("#accent-dots button").forEach(dot => {
+        const active = dot.dataset.hex === themeExtra.accent;
+        dot.style.transform = active ? "scale(1.2)" : "scale(1)";
+        dot.style.boxShadow = active ? `0 0 0 2px ${dot.dataset.hex}` : "0 0 0 1.5px var(--border)";
+      });
+    };
+    syncUI();
+
+    gBtn.onclick = () => {
+      themeExtra.glass = !themeExtra.glass;
+      applyThemeExtra();
+      syncUI();
+    };
+    box.querySelectorAll("#accent-dots button").forEach(dot => {
+      dot.onclick = () => {
+        themeExtra.accent = dot.dataset.hex;
+        applyThemeExtra();
+        syncUI();
+      };
+    });
+  }
+
+  new MutationObserver(() => {
+    applyThemeExtra();
+    injectGlassAndAccentSettings();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "data-theme"] });
+  injectGlassAndAccentSettings();
 })();
 </script>
 </body>
