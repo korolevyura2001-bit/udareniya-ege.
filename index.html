@@ -1610,12 +1610,22 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
         body {
           background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 50%, #fce7f3 100%) fixed !important;
         }
-        .word-card, .opt-btn, nav, footer, header, .modal-card, [class*="modal"] > div {
-          background: rgba(255, 255, 255, 0.62) !important;
+        .word-card, .opt-btn, nav, footer, header {
+          background: rgba(255, 255, 255, 0.65) !important;
           backdrop-filter: blur(16px) saturate(180%) !important;
           -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
           border: 1px solid rgba(255, 255, 255, 0.75) !important;
           box-shadow: 0 8px 28px rgba(31, 38, 135, 0.08) !important;
+        }
+        .modal-card, [class*="modal"] > div {
+          background: rgba(255, 255, 255, 0.86) !important;
+          backdrop-filter: blur(20px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.9) !important;
+        }
+        #ege-hl-setting, #glass-accent-box, [class*="modal"] input {
+          background: rgba(255, 255, 255, 0.55) !important;
+          border: 1px solid rgba(203, 213, 225, 0.6) !important;
         }
       `;
     }
