@@ -1167,7 +1167,8 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
           sb.addEventListener("click", () => setTimeout(() => {
             const snowSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>';
             const starSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" stroke="#D97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
-            document.querySelectorAll("h3, p, button").forEach(el => {
+            document.querySelectorAll("h3, p, button, div, span").forEach(el => {
+              if (el.querySelector("button, h3")) return;
               if (el.closest("div")?.textContent.includes("Серия:") && /[🔥❄️★]/.test(el.innerHTML)) {
                 el.innerHTML = el.innerHTML
                   .replace(/🔥/g, ICONS.flame)
