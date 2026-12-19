@@ -1873,25 +1873,21 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   };
 
   function upgradeRemainingEmojis() {
-    document.querySelectorAll("span, div").forEach(el => {
-      if (el.children.length === 0 && el.textContent && el.getBoundingClientRect().top < 80) {
-        const t = el.textContent;
-        if (t.includes("🔥") || t.includes("❄") || t.includes("★") || t.includes("⭐")) {
-          el.innerHTML = t
-            .replace(/🔥/g, SVG_ICONS.fire)
-            .replace(/❄️?/g, SVG_ICONS.snow)
-            .replace(/[★⭐]/g, SVG_ICONS.starGold);
-        }
-      }
-    });
-
-    const blitzTab = document.getElementById("tm-blitz");
-    if (blitzTab && blitzTab.textContent.includes("⚡")) {
-      blitzTab.innerHTML = blitzTab.innerHTML.replace(/⚡\s*/g, SVG_ICONS.bolt);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    const nodes = [];
+    while ((node = walker.nextNode())) {
+      if (/[🔥❄️★⭐🎯⚡]/.test(node.nodeValue)) nodes.push(node);
     }
-
-    document.querySelectorAll(".wt-mini-btn").forEach(btn => {
-      if (btn.textContent.includes("🎯")) btn.innerHTML = SVG_ICONS.target;
+    nodes.forEach(n => {
+      const p = n.parentElement;
+      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") return;
+      p.innerHTML = p.innerHTML
+        .replace(/🔥/g, SVG_ICONS.fire)
+        .replace(/❄️?/g, SVG_ICONS.snow)
+        .replace(/[★⭐]/g, SVG_ICONS.starGold)
+        .replace(/🎯/g, SVG_ICONS.target)
+        .replace(/⚡\s*/g, SVG_ICONS.bolt);
     });
 
     document.querySelectorAll("#fav-btn, .item-star, .sb-fav-btn, .se4-fav, .word-card button").forEach(btn => {
