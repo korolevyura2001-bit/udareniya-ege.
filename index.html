@@ -1878,8 +1878,8 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     if (blitzTab && blitzTab.innerHTML.includes("⚡")) {
       blitzTab.innerHTML = blitzTab.innerHTML.replace(/⚡\s*/g, SVG_ICONS.bolt);
     }
-document.querySelectorAll("h3, p, button, div").forEach(el => {
-      if (el.children.length === 0 && /[🔥❄️★]/.test(el.textContent) && el.closest("div")?.textContent.includes("Серия:")) {
+document.querySelectorAll("h3, p, button").forEach(el => {
+      if (/[🔥❄️★]/.test(el.innerHTML) && el.closest("div")?.textContent.includes("Серия:")) {
         el.innerHTML = el.innerHTML
           .replace(/🔥/g, SVG_ICONS.fire)
           .replace(/❄️?/g, SVG_ICONS.snow)
