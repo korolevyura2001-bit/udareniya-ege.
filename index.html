@@ -1076,7 +1076,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
 
   const bulbBtn = document.createElement("button");
   bulbBtn.id = "mnemo-bulb";
-  bulbBtn.innerHTML = ICONS.bulb;
+  bulbBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>';
   bulbBtn.title = "Подсказка для запоминания";
   bulbBtn.style.cssText = "position:absolute;top:12px;left:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;width:32px;height:32px;font-size:16px;cursor:pointer;display:none;align-items:center;justify-content:center;";
 
@@ -1092,7 +1092,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       ? "В этом слове пишется буква Ё — она всегда ударная!"
       : MNEMO[currentWord.lower.replace("ё", "е")];
     if (tip) {
-      hEl.innerHTML = `<span class="mnemo-active" style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;">${ICONS.bulb}<span>${tip}</span></span>`;
+      hEl.innerHTML = `<span class="mnemo-active" style="display:inline-block;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>${tip}</span>`;
     }
   }
   bulbBtn.onclick = () => showMnemoTip(true);
