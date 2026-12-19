@@ -1873,23 +1873,10 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   };
 
   function upgradeRemainingEmojis() {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-    let node;
-    const nodes = [];
-    while ((node = walker.nextNode())) {
-      if (/[🔥❄️★⭐🎯⚡]/.test(node.nodeValue)) nodes.push(node);
+    const blitzTab = document.getElementById("tm-blitz");
+    if (blitzTab && blitzTab.innerHTML.includes("⚡")) {
+      blitzTab.innerHTML = blitzTab.innerHTML.replace(/⚡\s*/g, SVG_ICONS.bolt);
     }
-    nodes.forEach(n => {
-      const p = n.parentElement;
-      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE" || p.dataset.svgDone === "1") return;
-      p.dataset.svgDone = "1";
-      p.innerHTML = p.innerHTML
-        .replace(/🔥/g, SVG_ICONS.fire)
-        .replace(/❄️?/g, SVG_ICONS.snow)
-        .replace(/[★⭐]/g, SVG_ICONS.starGold)
-        .replace(/🎯/g, SVG_ICONS.target)
-        .replace(/⚡\s*/g, SVG_ICONS.bolt);
-    });
 
     document.querySelectorAll("#fav-btn, .item-star, .sb-fav-btn, .se4-fav").forEach(btn => {
       const txt = btn.textContent.trim();
