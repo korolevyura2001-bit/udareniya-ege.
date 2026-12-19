@@ -1076,7 +1076,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
 
   const bulbBtn = document.createElement("button");
   bulbBtn.id = "mnemo-bulb";
-  bulbBtn.innerHTML = '<svg style="width:20px;height:20px;vertical-align:-4px;flex-shrink:0" viewBox="0 0 24 24"><path fill="#FDE047" stroke="#F59E0B" stroke-width="1.6" d="M12 2.5a6.5 6.5 0 0 0-4.1 11.5c.8.7 1.4 1.6 1.6 2.5h5c.2-.9.8-1.8 1.6-2.5A6.5 6.5 0 0 0 12 2.5Z"/><path d="M9.5 16.5h5v2.2a1.3 1.3 0 0 1-1.3 1.3h-2.4a1.3 1.3 0 0 1-1.3-1.3v-2.2Z" fill="#94A3B8" stroke="#64748B" stroke-width="1.3"/><path d="M10.5 20.5h3" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 13.5 11.3 11l1.4 1.8 1.1-1.8" fill="none" stroke="#D97706" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.8 6.2a4 4 0 0 1 2.2-1.5" fill="none" stroke="#FEF9C3" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  bulbBtn.innerHTML = ICONS.bulb;
   bulbBtn.title = "Подсказка для запоминания";
   bulbBtn.style.cssText = "position:absolute;top:12px;left:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;width:32px;height:32px;font-size:16px;cursor:pointer;display:none;align-items:center;justify-content:center;";
 
@@ -1092,7 +1092,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       ? "В этом слове пишется буква Ё — она всегда ударная!"
       : MNEMO[currentWord.lower.replace("ё", "е")];
     if (tip) {
-      hEl.innerHTML = `<span class="mnemo-active" style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;"><svg style="width:16px;height:16px;flex-shrink:0" viewBox="0 0 24 24"><path fill="#FDE047" stroke="#F59E0B" stroke-width="1.6" d="M12 2.5a6.5 6.5 0 0 0-4.1 11.5c.8.7 1.4 1.6 1.6 2.5h5c.2-.9.8-1.8 1.6-2.5A6.5 6.5 0 0 0 12 2.5Z"/><path d="M9.5 16.5h5v2.2a1.3 1.3 0 0 1-1.3 1.3h-2.4a1.3 1.3 0 0 1-1.3-1.3v-2.2Z" fill="#94A3B8" stroke="#64748B" stroke-width="1.3"/><path d="M10.5 20.5h3" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 13.5 11.3 11l1.4 1.8 1.1-1.8" fill="none" stroke="#D97706" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.8 6.2a4 4 0 0 1 2.2-1.5" fill="none" stroke="#FEF9C3" stroke-width="1.6" stroke-linecap="round"/></svg><span>${tip}</span></span>`;
+      hEl.innerHTML = `<span class="mnemo-active" style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;">${ICONS.bulb}<span>${tip}</span></span>`;
     }
   }
   bulbBtn.onclick = () => showMnemoTip(true);
@@ -1880,7 +1880,6 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   
   setInterval(refreshAllTargetBadges, 1500);
   refreshAllTargetBadges();
-}
   // === ЗАМЕНА ОСТАВШИХСЯ СМАЙЛИКОВ (ОГОНЬ, СНЕЖИНКИ, ЗВЁЗДЫ, ЦЕЛЬ, МОЛНИЯ) НА ВЕКТОРНЫЕ SVG ===
   const SVG_ICONS = {
     fire: '<svg width="15" height="15" viewBox="0 0 24 24" fill="#F97316" stroke="#EA580C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
