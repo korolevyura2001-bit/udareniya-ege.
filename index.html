@@ -1171,7 +1171,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
               if (el.querySelector("button, h3")) return;
               if (((el.tagName === "H3" && el.textContent.includes("Серия:")) || el.textContent.includes("Заморозок в запасе:") || el.textContent.includes("Звёзд на счету:")) && /[🔥❄️★]/.test(el.innerHTML)) {
                 el.innerHTML = el.innerHTML
-                  .replace(/🔥/g, getFlameSvg("active"))
+                  .replace(/🔥/g, '<span style="display:inline-flex;align-items:center;vertical-align:-2px;margin-right:4px;">' + getFlameSvg("active") + '</span>')
                   .replace(/❄️?/g, snowSvg)
                   .replace(/★/g, starSvg);
               }
