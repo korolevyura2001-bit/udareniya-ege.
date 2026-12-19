@@ -1794,7 +1794,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     b.title = "Цель повторений слова";
     const isCustom = customTargets[key] !== undefined;
     const acc = (typeof themeExtra !== "undefined" && themeExtra.accent) ? themeExtra.accent : "#3B82F6";
-    b.textContent = getTargetBadgeText(key);
+    b.innerHTML = getTargetBadgeText(key);
     b.style.cssText = `background:${isCustom ? acc : "var(--bg)"};color:${isCustom ? "#fff" : "var(--muted)"};border:1px solid ${isCustom ? acc : "var(--border)"};border-radius:8px;min-width:28px;height:28px;padding:0 5px;font-size:12px;font-weight:800;cursor:pointer;margin-right:4px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;`;
     b.onclick = (e) => { e.stopPropagation(); window.openWordTargetModal(key); };
     return b;
@@ -1805,7 +1805,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     document.querySelectorAll(".wt-mini-btn").forEach(b => {
       const key = b.dataset.key;
       const isCustom = customTargets[key] !== undefined;
-      b.textContent = getTargetBadgeText(key);
+      b.innerHTML = getTargetBadgeText(key);
       b.style.background = isCustom ? acc : "var(--bg)";
       b.style.color = isCustom ? "#fff" : "var(--muted)";
       b.style.borderColor = isCustom ? acc : "var(--border)";
@@ -1830,7 +1830,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       } else if (qBtn.dataset.key !== currentWord.key) {
         qBtn.dataset.key = currentWord.key;
         const isCustom = customTargets[currentWord.key] !== undefined;
-        qBtn.textContent = getTargetBadgeText(currentWord.key);
+        qBtn.innerHTML = getTargetBadgeText(currentWord.key);
         qBtn.style.background = isCustom ? acc : "var(--bg)";
         qBtn.style.color = isCustom ? "#fff" : "var(--muted)";
         qBtn.style.borderColor = isCustom ? acc : "var(--border)";
@@ -1881,7 +1881,8 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     }
     nodes.forEach(n => {
       const p = n.parentElement;
-      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") return;
+      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE" || p.dataset.svgDone === "1") return;
+      p.dataset.svgDone = "1";
       p.innerHTML = p.innerHTML
         .replace(/🔥/g, SVG_ICONS.fire)
         .replace(/❄️?/g, SVG_ICONS.snow)
@@ -1890,14 +1891,14 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
         .replace(/⚡\s*/g, SVG_ICONS.bolt);
     });
 
-    document.querySelectorAll("#fav-btn, .item-star, .sb-fav-btn, .se4-fav, .word-card button").forEach(btn => {
+    document.querySelectorAll("#fav-btn, .item-star, .sb-fav-btn, .se4-fav").forEach(btn => {
       const txt = btn.textContent.trim();
       if (txt === "★" || txt === "⭐") btn.innerHTML = SVG_ICONS.starGold;
       else if (txt === "☆") btn.innerHTML = SVG_ICONS.starGray;
     });
   }
 
-  setInterval(upgradeRemainingEmojis, 400);
+  setInterval(upgradeRemainingEmojis, 1500);
   upgradeRemainingEmojis();
 })();
 </script>
