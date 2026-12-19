@@ -1873,8 +1873,8 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   };
 
   function upgradeRemainingEmojis() {
-    document.querySelectorAll("header span, header div, .top-bar span, .top-bar div").forEach(el => {
-      if (el.children.length === 0 && el.textContent) {
+    document.querySelectorAll("span, div").forEach(el => {
+      if (el.children.length === 0 && el.textContent && el.getBoundingClientRect().top < 80) {
         const t = el.textContent;
         if (t.includes("🔥") || t.includes("❄") || t.includes("★") || t.includes("⭐")) {
           el.innerHTML = t
@@ -1894,14 +1894,14 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       if (btn.textContent.includes("🎯")) btn.innerHTML = SVG_ICONS.target;
     });
 
-    document.querySelectorAll("#fav-btn, .item-star, .sb-fav-btn, .se4-fav").forEach(btn => {
+    document.querySelectorAll("#fav-btn, .item-star, .sb-fav-btn, .se4-fav, .word-card button").forEach(btn => {
       const txt = btn.textContent.trim();
       if (txt === "★" || txt === "⭐") btn.innerHTML = SVG_ICONS.starGold;
       else if (txt === "☆") btn.innerHTML = SVG_ICONS.starGray;
     });
   }
 
-  setInterval(upgradeRemainingEmojis, 1200);
+  setInterval(upgradeRemainingEmojis, 400);
   upgradeRemainingEmojis();
 })();
 </script>
