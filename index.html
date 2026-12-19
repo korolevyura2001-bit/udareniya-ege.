@@ -1878,22 +1878,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     if (blitzTab && blitzTab.innerHTML.includes("⚡")) {
       blitzTab.innerHTML = blitzTab.innerHTML.replace(/⚡\s*/g, SVG_ICONS.bolt);
     }
-document.querySelectorAll("h3, p, button").forEach(el => {
-      if (/[🔥❄️★]/.test(el.innerHTML) && el.closest("div")?.textContent.includes("Серия:")) {
-        el.innerHTML = el.innerHTML
-          .replace(/🔥/g, SVG_ICONS.fire)
-          .replace(/❄️?/g, SVG_ICONS.snow)
-          .replace(/★/g, SVG_ICONS.starGold);
-      }
-    });
-    document.querySelectorAll("#fav-btn, .item-star, .sb-fav-btn, .se4-fav").forEach(btn => {
-      const txt = btn.textContent.trim();
-      if (txt === "★" || txt === "⭐") btn.innerHTML = SVG_ICONS.starGold;
-      else if (txt === "☆") btn.innerHTML = SVG_ICONS.starGray;
-    });
   }
-document.head.insertAdjacentHTML("beforeend", "<style>.topbar, #streak-badge, #streak-badge span { font-variant-emoji: text !important; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important; }</style>");
-  setInterval(upgradeRemainingEmojis, 1500);
   upgradeRemainingEmojis();
 })();
 </script>
