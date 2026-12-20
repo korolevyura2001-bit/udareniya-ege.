@@ -659,8 +659,10 @@ function switchTab(tab, btn) {
 }
 
 function resetProgress() {
-  Object.keys(state.progress).forEach(k => state.progress[k].streak = 0);
-  saveState(); pickNextWord();
+    Object.keys(state.progress).forEach(k => state.progress[k].streak = 0);
+    state.customTargets = {};
+    if (window.syncCustomTargetsFromState) window.syncCustomTargetsFromState();
+    saveState(); pickNextWord();
 }
 async function getCloudKey() {
   const email = document.getElementById("cloud-email").value.trim().toLowerCase();
@@ -692,12 +694,13 @@ async function loadCloudBackup() {
   if (!key || !FIREBASE_DB_URL) return;
   try {
     const res = await fetch(`${FIREBASE_DB_URL}/backups/${key}.json`);
-    const data = await res.json();
-    if (!data || !data.state) { showMsg("Сохранение для этой почты и PIN-кода не найдено."); return; }
     state = Object.assign(state, JSON.parse(data.state));
-    state.cloudKey = key;
-    state.cloudEmail = document.getElementById("cloud-email").value.trim().toLowerCase();
-    saveState(); applyPrefs(); updateHeader(); pickNextWord(); renderSupport(); closeSettings();
+      if (!state.customTargets) state.customTargets = {};
+      if (window.syncCustomTargetsFromState) window.syncCustomTargetsFromState();
+      state.cloudKey = key;
+      state.cloudEmail = document.getElementById("cloud-email").value.trim().toLowerCase();
+      saveState(); applyPrefs(); updateHeader(); pickNextWord(); renderSupport(); closeSettings();
+    
     showMsg("🎉 Прогресс успешно восстановлен и привязан к автосохранению!");
   } catch (e) { showMsg("Ошибка при загрузке сохранения. Проверьте интернет."); }
 }
