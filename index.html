@@ -451,6 +451,9 @@ function showMsg(text) {
 }
 
 function watchSupportAd() {
+  if (Date.now() - (state.lastAdTs || 0) < 1500) return;
+  const btn = document.getElementById("support-btn");
+  if (btn) { btn.disabled = true; setTimeout(() => { btn.disabled = false; }, 1500); }
   showMsg("Эта функция станет доступна в следующем обновлении после подключения рекламы! Пока вы можете занять место в таблице лидеров.");
 }
 
