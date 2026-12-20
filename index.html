@@ -594,9 +594,27 @@ const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено<
     const actionBtnHtml = isLearned
       ? `<button class="forget-btn" title="Вернуть в тест">↺</button>`
       : `<button class="know-btn" title="Уже знаю слово" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;width:28px;height:28px;color:#10B981;font-weight:700;cursor:pointer;margin-right:4px;">✓</button>`;
-    const mnemoTip = (typeof MNEMO !== "undefined")
-      ? (w.correct.includes("Ё") ? "В этом слове пишется буква Ё — она всегда ударная!" : MNEMO[w.lower.replace("ё", "е")])
-      : "";
+    const yoTips = {
+    "свекла": "Тётя Фёкла принесла свЁклу (не «свеклА»)",
+    "новостей": "Много хороших новостЕй — ударение на окончание",
+    "включенный": "Свет включЁнный, а не «вклЮченный»",
+    "завезенный": "Товар завезЁнный, а не «завЕзенный»",
+    "заселенный": "Дом заселЁнный, а не «засЕленный»",
+    "низведенный": "Враг низведЁнный, а не «низвЕденный»",
+    "новорожденный": "Малыш новорождЁнный, а не «новорОжденный»",
+    "облегченный": "Рюкзак облегчЁнный, а не «облЕгченный»",
+    "ободренный": "Друг ободрЁнный, а не «обОдренный»",
+    "обостренный": "Слух обострЁнный, а не «обОстренный»",
+    "отключенный": "Телефон отключЁнный, а не «отклЮченный»",
+    "повторенный": "Урок повторЁнный, а не «повтОренный»",
+    "поделенный": "Пирог поделЁнный, а не «подЕленный»",
+    "прирученный": "Зверь приручЁнный, а не «прирУченный»",
+    "проведенный": "Вечер проведЁнный, а не «провЕденный»",
+    "снята": "Книга снятА (краткое причастие жен. рода — на окончание)",
+    "щелкать": "ЩЁлкать орешки — ударение на первый слог"
+  };
+  const yoKey = w.lower.replace(/ё/g, "e");
+  const mnemoTip = (typeof MNEMO !== "undefined" && MNEMO[yoKey]) ? MNEMO[yoKey] : (yoTips[yoKey] || "");
     const bulbHtml = mnemoTip
       ? `<button class="dict-bulb" title="Подсказка" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;width:28px;height:28px;font-size:14px;cursor:pointer;margin-right:4px;">💡</button>`
       : "";
