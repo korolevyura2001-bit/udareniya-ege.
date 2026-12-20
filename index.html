@@ -592,7 +592,12 @@ const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено<
     if (isLearned) row.querySelector(".forget-btn").onclick = () => askForget(w.key, w.lower);
     else row.querySelector(".know-btn").onclick = () => { st.streak = state.target; saveState(); updateHeader(); if (document.getElementById("screen-dict").classList.contains("active")) renderDict(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); if (currentWord && currentWord.key === w.key) pickNextWord(); };
     row.querySelector(".item-star").onclick = (e) => { st.fav = !st.fav; e.target.classList.toggle("active", st.fav); saveState(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); };
-    
+const actBox = row.querySelector(".word-actions");
+  if (actBox && window.makeTargetMiniBtn) {
+    const tBtn = window.makeTargetMiniBtn(w.key);
+    tBtn.style.marginRight = "4px";
+    actBox.insertBefore(tBtn, actBox.querySelector(".item-star"));
+  }    
 
     return row;
 }
@@ -1882,7 +1887,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   }
 
     window.refreshAllTargetBadges = refreshAllTargetBadges;
-
+window.makeTargetMiniBtn = makeTargetMiniBtn;
   setInterval(refreshAllTargetBadges, 1500);
   refreshAllTargetBadges();
   // === ЗАМЕНА ОСТАВШИХСЯ СМАЙЛИКОВ (ОГОНЬ, СНЕЖИНКИ, ЗВЁЗДЫ, ЦЕЛЬ, МОЛНИЯ) НА ВЕКТОРНЫЕ SVG ===
