@@ -546,10 +546,10 @@ function setDictFilter(f) {
 }
 
 function renderDict() {
-  const q = document.getElementById("dict-search").value.trim().toLowerCase(), c = document.getElementById("dict-list");
+  const q = document.getElementById("dict-search").value.trim().toLowerCase().replace(/ё/g, "е"), c = document.getElementById("dict-list");
   c.innerHTML = "";
   const items = WORDS.filter(w => {
-    if (!w.lower.includes(q)) return false;
+    if (!w.lower.replace(/ё/g, "е").includes(q)) return false;
     const isLearned = getWordState(w.key).streak >= (window.getWordTarget ? window.getWordTarget(w.key) : state.target);
     if (dictFilter === "done") return isLearned;
     if (dictFilter === "todo") return !isLearned;
@@ -1767,11 +1767,28 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   try {
     const savedCT = JSON.parse(localStorage.getItem(CUSTOM_TARGETS_KEY) || "null");
     if (savedCT) Object.assign(customTargets, savedCT);
+    if (typeof state !== "undefined" && state.customTargets) {
+      customTargets = Object.assign({}, state.customTargets);
+    } else if (typeof state !== "undefined") {
+      state.customTargets = Object.assign({}, customTargets);
+    }
   } catch (e) {}
 
   function saveCustomTargets() {
-    try { localStorage.setItem(CUSTOM_TARGETS_KEY, JSON.stringify(customTargets)); } catch (e) {}
+    try {
+      localStorage.setItem(CUSTOM_TARGETS_KEY, JSON.stringify(customTargets));
+      if (typeof state !== "undefined") {
+        state.customTargets = Object.assign({}, customTargets);
+        if (typeof saveState === "function") saveState();
+      }
+    } catch (e) {}
   }
+
+  window.syncCustomTargetsFromState = function() {
+    customTargets = (typeof state !== "undefined" && state.customTargets) ? Object.assign({}, state.customTargets) : {};
+    try { localStorage.setItem(CUSTOM_TARGETS_KEY, JSON.stringify(customTargets)); } catch (e) {}
+    if (typeof refreshAllTargetBadges === "function") refreshAllTargetBadges();
+  };
 
   window.getWordTarget = function(key) {
     const val = customTargets[key];
