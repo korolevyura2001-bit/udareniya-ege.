@@ -370,7 +370,7 @@ renderQuestion();
 function renderQuestion() {
   if (!currentWord) return;
   locked = false; const st = getWordState(currentWord.key);
-  document.getElementById("current-word").textContent = currentWord.lower;
+  document.getElementById("current-word").textContent = currentWord.lower.replace(/ё/g, "е");
   document.getElementById("word-hint").textContent = currentWord.hint || "Выберите вариант с верным ударением";
   const favBtn = document.getElementById("test-fav-btn"); favBtn.classList.toggle("active", st.fav);
   favBtn.onclick = () => { st.fav = !st.fav; favBtn.classList.toggle("active", st.fav); saveState(); if (favMode && !st.fav) pickNextWord(); };
@@ -383,7 +383,7 @@ function renderQuestion() {
   }
   const opts = document.getElementById("options-list"); opts.innerHTML = "";
   [...currentWord.options].sort(() => Math.random() - 0.5).forEach(opt => {
-    const b = document.createElement("button"); b.className = "opt-btn"; b.textContent = opt;
+    const b = document.createElement("button"); b.className = "opt-btn"; b.textContent = opt.replace(/ё/g, "е").replace(/Ё/g, "Е");
     b.onclick = () => handleAnswer(b, opt); opts.appendChild(b);
   });
   updateHeader();
