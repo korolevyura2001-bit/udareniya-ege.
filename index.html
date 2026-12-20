@@ -432,8 +432,8 @@ function handleAnswer(btn, chosen) {
   const map = { "а":"a", "е":"e", "о":"o", "р":"p", "с":"c", "у":"y", "х":"x", "к":"k", "м":"m", "н":"h", "т":"t", "в":"b", "ё":"e", "0":"o", "1":"i", "3":"e", "4":"a", "6":"b" };
   const norm = val.toLowerCase().replace(/[аеорсухкмнтвё01346]/g, ch => map[ch] || ch).replace(/[^a-zа-яё]/g, "");
   const lat = val.toLowerCase().replace(/[^a-z]/g, "");
-  const bad = ["хуй","хуе","хуя","пизд","еба","ёба","ебл","бля","сук","суч","лох","пидор","пидр","шлюх","мудак","гандон","залуп","дроч","чмо","уеб","уёб","долбоеб","долбоёб","мраз","твар","даун","дебил","офник","сперм","вагин","клитор","анал","минет","порн"];
-  const badLat = ["hui","huy","pizd","ebal","ebat","eban","blya","suka","pidor","pidr","shluh","mudak","gandon","zalup","droch","chmo","ueb","daun","debil","porn","fuck","shit","bitch","dick","cock","pussy","whore","slut","fag","nigg","cunt"];
+  const bad = ["хуй","хуе","хуя","хуи","пизд","еба","ёба","ебл","бля","сук","суч","лох","пидор","пидр","шлюх","мудак","гандон","залуп","дроч","чмо","уеб","уёб","долбоеб","долбоёб","мраз","твар","даун","дебил","офник","сперм","вагин","клитор","анал","минет","порн","член","пенис","жоп","говн","сиськ","трах","срать","сран","перд","мудил","кретин","идиот","урод","гнид","мразь","тварь","шмар","шалав","бляд","пизда","хуйня"];
+  const badLat = ["hui","huy","pizd","ebal","ebat","eban","blya","suka","pidor","pidr","shluh","mudak","gandon","zalup","droch","chmo","ueb","daun","debil","porn","fuck","shit","bitch","dick","cock","pussy","whore","slut","fag","nigg","cunt","penis","chlen","zhop","govn","trah","idiot"];
   if (bad.some(w => norm.includes(w)) || badLat.some(w => lat.includes(w))) {
     showMsg("Пожалуйста, выберите корректное имя.");
     return;
