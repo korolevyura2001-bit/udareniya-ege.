@@ -1,4 +1,4 @@
-const CACHE_NAME = "orthoepy-ege-cache-v89";
+const CACHE_NAME = "orthoepy-ege-cache-v90";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", e => {
