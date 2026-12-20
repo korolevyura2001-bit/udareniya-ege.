@@ -479,12 +479,12 @@ function openStreakModal() {
   const o = document.createElement("div");
   o.className = "modal-bg open";
   const top3Html = state.isTop3 && state.hearts > 0
-    ? `<div style="background:rgba(16,185,129,.12);color:#10B981;padding:10px;border-radius:12px;font-size:13px;font-weight:600;margin-bottom:14px">🛡️ Активен Щит Топ-3 меценатов! Ваша серия не сгорает при пропусках.</div>`
-    : `<div style="font-size:13px;color:var(--muted);margin-bottom:14px">Заморозок в запасе: <b>${state.freezes} / 2 ❄️</b><br>Звёзд на счету: <b>${state.score} ★</b></div>`;
+  ? `<div style="background:rgba(16,185,129,.12);color:#10B981;padding:10px;border-radius:12px;font-size:13px;font-weight:600;margin-bottom:14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2.5px;margin-right:4px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Активен Щит Топ-3 меценатов! Ваша серия не сгорает при пропусках.</div>`
+    : `<div style="font-size:13px;color:var(--muted);margin-bottom:14px">Заморозок в запасе: <b>${state.freezes} / 2 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg></b><br>Звёзд на счету: <b>${state.score} <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" stroke="#D97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></b></div>`;
   const canBuy = !(state.isTop3 && state.hearts > 0) && state.freezes < 2 && state.score >= 20;
   const buyBtn = state.isTop3 && state.hearts > 0 ? ""
-    : `<button class="primary-btn" style="width:100%;margin-bottom:10px;opacity:${canBuy ? 1 : 0.5}" onclick="buyFreeze()">Купить заморозку (20 ★)</button>`;
-  o.innerHTML = `<div class="modal-card" style="text-align:center"><h3 style="margin-bottom:6px">🔥 Серия: ${state.dailyStreak} дн.</h3><p style="font-size:13px;color:var(--muted);margin-bottom:14px">Сегодня решено: <b>${Math.min(state.todaySolved, 5)} / 5</b> слов</p>${top3Html}${buyBtn}<button class="primary-btn" style="width:100%;background:var(--border);color:var(--text)" onclick="this.closest('.modal-bg').remove()">Закрыть</button></div>`;
+    : `<button class="primary-btn" style="width:100%;margin-bottom:10px;opacity:${canBuy ? 1 : 0.5}" onclick="buyFreeze()">Купить заморозку (20 <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" stroke="#D97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>)</button>`;
+  o.innerHTML = `<div class="modal-card" style="text-align:center"><h3 style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2c.6 3.2-1.2 5.4-2.8 7.2C7.7 10.9 6.5 12.6 6.5 15a5.5 5.5 0 0 0 11 0c0-2.8-1.8-5.1-3.4-7-.4 1.3-1.3 2.2-2.3 2.5.4-2.3.5-5.3.2-8.5z" fill="#F97316"/><path d="M12 10.5c.4 1.8-.6 3-1.5 4-.8.9-1.5 1.9-1.5 3.2a3 3 0 0 0 6 0c0-1.6-1-2.9-1.9-4-.2.7-.7 1.2-1.3 1.4.2-1.3.3-2.9.2-4.6z" fill="#FDE047"/></svg><span>Серия: ${state.dailyStreak} дн.</span></h3><p style="font-size:13px;color:var(--muted);margin-bottom:14px">Сегодня решено: <b>${Math.min(state.todaySolved, 5)} / 5</b> слов</p>${top3Html}${buyBtn}<button class="primary-btn" style="width:100%;background:var(--border);color:var(--text)" onclick="this.closest('.modal-bg').remove()">Закрыть</button></div>`;
   o.onclick = e => { if (e.target === o) o.remove(); };
   document.body.appendChild(o);
 }
@@ -595,9 +595,17 @@ const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено<
 const actBox = row.querySelector(".word-actions");
   if (actBox && window.makeTargetMiniBtn) {
     const tBtn = window.makeTargetMiniBtn(w.key);
-    tBtn.style.marginRight = "4px";
     actBox.insertBefore(tBtn, actBox.querySelector(".item-star"));
-  }    
+  }
+  if (actBox) {
+    actBox.style.cssText = "display:flex;align-items:center;gap:4px;flex-shrink:0;";
+    actBox.querySelectorAll("button").forEach(b => {
+      b.style.display = "inline-flex";
+      b.style.alignItems = "center";
+      b.style.justifyContent = "center";
+      b.style.margin = "0";
+    });
+  }
 
     return row;
 }
@@ -1101,7 +1109,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       ? "В этом слове пишется буква Ё — она всегда ударная!"
       : MNEMO[currentWord.lower.replace("ё", "е")];
     if (tip) {
-      hEl.innerHTML = `<span class="mnemo-active" style="display:inline-block;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;">💡 ${tip}</span>`;
+      hEl.innerHTML = `<span class="mnemo-active" style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.12);color:#D97706;font-weight:700;font-size:13px;"><svg style="width:16px;height:16px;flex-shrink:0" viewBox="0 0 24 24"><path fill="#FDE047" stroke="#F59E0B" stroke-width="1.6" d="M12 2.5a6.5 6.5 0 0 0-4.1 11.5c.8.7 1.4 1.6 1.6 2.5h5c.2-.9.8-1.8 1.6-2.5A6.5 6.5 0 0 0 12 2.5Z"/><path d="M9.5 16.5h5v2.2a1.3 1.3 0 0 1-1.3 1.3h-2.4a1.3 1.3 0 0 1-1.3-1.3v-2.2Z" fill="#94A3B8" stroke="#64748B" stroke-width="1.3"/><path d="M10.5 20.5h3" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 13.5 11.3 11l1.4 1.8 1.1-1.8" fill="none" stroke="#D97706" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.8 6.2a4 4 0 0 1 2.2-1.5" fill="none" stroke="#FEF9C3" stroke-width="1.6" stroke-linecap="round"/></svg><span>${tip}</span></span>`;
     }
   }
   bulbBtn.onclick = () => showMnemoTip(true);
