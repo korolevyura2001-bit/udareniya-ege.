@@ -387,8 +387,13 @@ function renderQuestion() {
     b.onclick = () => handleAnswer(b, opt); opts.appendChild(b);
   });
   updateHeader();
-    const qBtn = document.getElementById("quiz-wt-btn");
-  if (qBtn) { qBtn.dataset.key = currentWord.key; qBtn.onclick = (e) => { e.stopPropagation(); window.openWordTargetModal(currentWord.key); }; if (window.refreshAllTargetBadges) window.refreshAllTargetBadges(); }
+  window.currentWord = currentWord;
+  const qBtn = document.getElementById("quiz-wt-btn");
+  if (qBtn) {
+    qBtn.dataset.key = currentWord.key;
+    qBtn.onclick = (e) => { e.stopPropagation(); window.openWordTargetModal(window.currentWord.key); };
+    if (window.refreshAllTargetBadges) window.refreshAllTargetBadges();
+  }
 
 }
 
