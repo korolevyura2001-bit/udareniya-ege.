@@ -346,7 +346,7 @@ function startFavMode() { favMode = true; document.getElementById("fav-mode-bann
 function exitFavMode() { favMode = false; document.getElementById("fav-mode-banner").style.display = "none"; pickNextWord(); }
 
 function pickNextWord() {
-  const available = favMode ? WORDS.filter(w => getWordState(w.key).fav) : WORDS.filter(w => getWordState(w.key).streak < state.target);
+  const available = favMode ? WORDS.filter(w => getWordState(w.key).fav) : WORDS.filter(w => getWordState(w.key).streak < (typeof getWordTarget === "function" ? getWordTarget(w.key) : state.target));
   if (available.length === 0) {
     document.getElementById("quiz-area").style.display = "none"; document.getElementById("done-area").style.display = "block";
     document.getElementById("done-title").textContent = favMode ? "Список избранного пуст ⭐" : "Все слова выучены! 🎉";
