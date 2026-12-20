@@ -375,7 +375,12 @@ function renderQuestion() {
   const favBtn = document.getElementById("test-fav-btn"); favBtn.classList.toggle("active", st.fav);
   favBtn.onclick = () => { st.fav = !st.fav; favBtn.classList.toggle("active", st.fav); saveState(); if (favMode && !st.fav) pickNextWord(); };
   const dots = document.getElementById("streak-dots"); dots.innerHTML = "";
-  for (let i = 0; i < state.target; i++) { const d = document.createElement("div"); d.className = "dot" + (i < st.streak ? " filled" : ""); dots.appendChild(d); }
+  const wTarget = typeof getWordTarget === "function" ? getWordTarget(currentWord.key) : state.target;
+  if (wTarget === Infinity) {
+    dots.innerHTML = `<span style="font-size:12px;font-weight:800;color:var(--success);background:var(--success-bg);padding:2px 10px;border-radius:99px;">∞ · серия ${st.streak}</span>`;
+  } else {
+    for (let i = 0; i < wTarget; i++) { const d = document.createElement("div"); d.className = "dot" + (i < st.streak ? " filled" : ""); dots.appendChild(d); }
+  }
   const opts = document.getElementById("options-list"); opts.innerHTML = "";
   [...currentWord.options].sort(() => Math.random() - 0.5).forEach(opt => {
     const b = document.createElement("button"); b.className = "opt-btn"; b.textContent = opt;
@@ -396,15 +401,21 @@ function handleAnswer(btn, chosen) {
       state.dailyStreak += 1;
       state.lastStreakDate = today;
     }
-    document.getElementById("word-hint").textContent = st.streak >= state.target ? "Отлично! Слово выучено" : `Верно! Серия: ${Math.min(st.streak, state.target)} из ${state.target}`;
+    const wTarget = typeof getWordTarget === "function" ? getWordTarget(currentWord.key) : state.target;
+    document.getElementById("word-hint").textContent = wTarget === Infinity ? `Верно! Бесконечная серия: ${st.streak}` : (st.streak >= wTarget ? "Отлично! Слово выучено" : `Верно! Серия: ${Math.min(st.streak, wTarget)} из ${wTarget}`);
   } else {
     btn.classList.add("wrong"); playTone(false);
     st.streak = 0; state.score = Math.max(0, state.score - 1);
     document.querySelectorAll(".opt-btn").forEach(b => { if (b.textContent === currentWord.correct) b.classList.add("correct"); });
     document.getElementById("word-hint").textContent = `Неверно. Правильно: ${currentWord.correct}`;
   }
-  const dots = document.getElementById("streak-dots").children;
-  for (let i = 0; i < dots.length; i++) dots[i].classList.toggle("filled", i < st.streak);
+  const dotsWrap = document.getElementById("streak-dots");
+  if (dotsWrap.querySelector(".dot")) {
+    const dots = dotsWrap.children;
+    for (let i = 0; i < dots.length; i++) dots[i].classList.toggle("filled", i < st.streak);
+  } else {
+    dotsWrap.innerHTML = `<span style="font-size:12px;font-weight:800;color:var(--success);background:var(--success-bg);padding:2px 10px;border-radius:99px;">∞ · серия ${st.streak}</span>`;
+  }
   updateHeader(); saveState(); setTimeout(pickNextWord, chosen === currentWord.correct ? 700 : 1300);
 }
   function saveNick() {
@@ -1815,6 +1826,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
         overlay.remove();
         refreshAllTargetBadges();
         if (typeof updateHeader === "function") updateHeader();
+        if (typeof renderQuestion === "function" && typeof currentWord !== "undefined" && currentWord && currentWord.key === key && !locked) renderQuestion();
         if (document.getElementById("screen-dict")?.classList.contains("active") && typeof renderDict === "function") renderDict();
         if (document.getElementById("screen-fav")?.classList.contains("active") && typeof renderFav === "function") renderFav();
       };
