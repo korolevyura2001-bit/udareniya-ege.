@@ -537,6 +537,7 @@ function renderDict() {
     return;
   }
   items.forEach(w => c.appendChild(createWordRow(w)));
+  if (window.refreshAllTargetBadges) window.refreshAllTargetBadges();
 }
 
 
@@ -546,6 +547,7 @@ function renderFav() {
   if (favs.length === 0) { trainBtn.style.display = "none"; c.innerHTML = `<div class="empty-msg">Нажимайте на звёздочку ⭐ рядом со словом,<br>чтобы сохранить сложные случаи сюда.</div>`; return; }
   trainBtn.style.display = "block"; trainBtn.textContent = `🎯 Тренировать мои слова (${favs.length})`;
   favs.forEach(w => c.appendChild(createWordRow(w)));
+  if (window.refreshAllTargetBadges) window.refreshAllTargetBadges();
 }
 
 function markWordKnown() {
@@ -590,7 +592,7 @@ const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено<
     if (isLearned) row.querySelector(".forget-btn").onclick = () => askForget(w.key, w.lower);
     else row.querySelector(".know-btn").onclick = () => { st.streak = state.target; saveState(); updateHeader(); if (document.getElementById("screen-dict").classList.contains("active")) renderDict(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); if (currentWord && currentWord.key === w.key) pickNextWord(); };
     row.querySelector(".item-star").onclick = (e) => { st.fav = !st.fav; e.target.classList.toggle("active", st.fav); saveState(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); };
-    queueMicrotask(() => { if (window.refreshAllTargetBadges) window.refreshAllTargetBadges(); });
+    
 
     return row;
 }
