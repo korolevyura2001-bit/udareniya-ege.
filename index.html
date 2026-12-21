@@ -360,10 +360,30 @@ function pickNextWord() {
 let pool = available.filter(w => !window.recentKeys.includes(w.key));
 if (!pool.length) pool = available.length > 1 ? available.filter(w => w.key !== lastWordKey) : available;
 let totalWeight = 0;
-const weightedPool = pool.map(w => { const st = getWordState(w.key).streak || 0; const weight = Math.max(1, Math.round(100 / Math.pow(3, st))); totalWeight += weight; return { w, weight }; });
+const weightedPool = pool.map(w => {
+    const ws = getWordState(w.key);
+    const st = ws.streak || 0;
+    const tgt = typeof getWordTarget === "function" ? getWordTarget(w.key) : state.target;
+    let base;
+    if (st === 0) {
+      base = 1000;
+    } else if (tgt === Infinity) {
+      base = Math.max(1, Math.round(1000 / Math.pow(4, st)));
+    } else {
+      const ratio = Math.min(1, st / Math.max(1, tgt));
+      base = Math.max(1, Math.round(1000 * Math.pow(0.01, ratio)));
+    }
+    const errBonus = st === 0 ? Math.min(1000, (ws.wrong || 0) * 250) : 0;
+    const weight = base + errBonus;
+    totalWeight += weight;
+    return { w, weight };
+  });
   let rand = Math.random() * totalWeight;
   for (const item of weightedPool) { if (rand < item.weight) { currentWord = item.w; break; } rand -= item.weight; }
-  lastWordKey = currentWord.key;   window.recentKeys.push(currentWord.key); if (window.recentKeys.length > Math.min(10, Math.floor(available.length / 2))) window.recentKeys.shift();
+  lastWordKey = currentWord.key;
+  window.recentKeys.push(currentWord.key);
+  const maxBuf = Math.min(20, Math.max(1, available.length - 1));
+  while (window.recentKeys.length > maxBuf) window.recentKeys.shift();
 renderQuestion();
 }
 
@@ -595,7 +615,7 @@ const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено<
       ? `<button class="forget-btn" title="Вернуть в тест">↺</button>`
       : `<button class="know-btn" title="Уже знаю слово" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;width:28px;height:28px;color:#10B981;font-weight:700;cursor:pointer;margin-right:4px;">✓</button>`;
     const yoTips = {
-    "свекла": "Тётя Фёкла принесла свЁклу (не «свеклА»)",
+    "свекла": "Тётя Фёкла ела свЁклу (не «свеклА»)",
     "новостей": "Много хороших новостЕй — ударение на окончание",
     "включенный": "Свет включЁнный, а не «вклЮченный»",
     "завезенный": "Товар завезЁнный, а не «завЕзенный»",
