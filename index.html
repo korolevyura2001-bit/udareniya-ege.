@@ -414,7 +414,7 @@ function handleAnswer(btn, chosen) {
   } else {
     btn.classList.add("wrong"); playTone(false);
     st.streak = 0; state.score = Math.max(0, state.score - 1);
-    document.querySelectorAll(".opt-btn").forEach(b => { if (b.textContent === currentWord.correct.replace(/ё/g, "е").replace(/Ё/g, "Е")) b.classList.add("correct"); });
+    document.querySelectorAll(".opt-btn").forEach(b => { if (b.textContent === currentWord.correct) b.classList.add("correct"); });
     document.getElementById("word-hint").textContent = `Неверно. Правильно: ${currentWord.correct}`;
   }
   const dotsWrap = document.getElementById("streak-dots");
@@ -613,8 +613,8 @@ const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено<
     "снята": "Книга снятА (краткое причастие жен. рода — на окончание)",
     "щелкать": "ЩЁлкать орешки — ударение на первый слог"
   };
-  const yoKey = w.lower.replace(/ё/g, "е");
-  const mnemoTip = window.getWordTip ? window.getWordTip(w, yoTips) : (yoTips[yoKey] || "");
+  const yoKey = w.lower.replace(/ё/g, "e");
+  const mnemoTip = (typeof MNEMO !== "undefined" && MNEMO[yoKey]) ? MNEMO[yoKey] : (yoTips[yoKey] || "");
     const bulbHtml = mnemoTip
       ? `<button class="dict-bulb" title="Подсказка" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;width:28px;height:28px;font-size:14px;cursor:pointer;margin-right:4px;">💡</button>`
       : "";
@@ -853,10 +853,10 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     const okCount = 2 + Math.floor(Math.random() * 3);
     const okIdx = new Set([0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, okCount));
     const items = pool.map((w, i) => {
-      if (okIdx.has(i)) return { w, shown: w.correct.replace(/ё/g, "е").replace(/Ё/g, "Е"), isRight: true };
+      if (okIdx.has(i)) return { w, shown: w.correct, isRight: true };
       const bad = w.options.filter(o => o !== w.correct);
       const pick = bad[Math.floor(Math.random() * bad.length)] || w.correct;
-      return { w, shown: pick.replace(/ё/g, "е").replace(/Ё/g, "Е"), isRight: pick === w.correct };
+      return { w, shown: pick, isRight: pick === w.correct };
     });
     const card = document.createElement("div");
     card.className = "word-card";
