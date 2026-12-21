@@ -1579,11 +1579,10 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     const okCount = 2 + Math.floor(Math.random() * 3);
     const okIdx = new Set([0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, okCount));
     const items = pool.map((w, i) => {
-      if (okIdx.has(i)) return { w, shown: w.correct, isRight: true };
+      if (okIdx.has(i)) return { w, shown: w.correct.replace(/ё/g, "е").replace(/Ё/g, "Е"), isRight: true };
       const bad = w.options.filter(o => o !== w.correct);
       const pick = bad[Math.floor(Math.random() * bad.length)] || w.lower;
-      return { w, shown: pick, isRight: pick === w.correct };
-    });
+      return { w, shown: pick.replace(/ё/g, "е").replace(/Ё/g, "Е"), isRight: pick === w.correct };
 
     const card = document.createElement("div");
     card.className = "word-card";
