@@ -1267,7 +1267,13 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     const blitzBtn = document.getElementById("mode-blitz");
       if (blitzBtn && !blitzBtn.querySelector("svg")) blitzBtn.innerHTML = `${ICONS.zap} Блиц`;
       const fBtn = document.getElementById("test-fav-btn");
-      if (fBtn && !fBtn.querySelector("svg")) fBtn.innerHTML = ICONS.star;
+      if (fBtn && !fBtn.querySelector("svg")) {
+        fBtn.innerHTML = ICONS.star;
+        fBtn.addEventListener("click", () => {
+          const p = fBtn.querySelector("polygon");
+          if (p) p.setAttribute("fill", fBtn.classList.contains("active") ? "#F59E0B" : "none");
+        });
+      }
       const fPoly = fBtn ? fBtn.querySelector("polygon") : null;
       if (fPoly) fPoly.setAttribute("fill", fBtn.classList.contains("active") ? "#F59E0B" : "none");
     const knowBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Уже знаю это слово"));
