@@ -1769,6 +1769,8 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     }
     glassStyleEl.textContent = css;
   }
+  window.applyThemeExtra = applyThemeExtra;
+  new MutationObserver(() => applyThemeExtra()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   applyThemeExtra();
   function injectGlassAndAccentSettings() {
     const doneBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.trim() === "Готово");
