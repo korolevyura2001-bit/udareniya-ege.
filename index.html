@@ -1271,7 +1271,17 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     if (typeof bulbBtn !== "undefined" && bulbBtn && !bulbBtn.querySelector("svg")) bulbBtn.innerHTML = ICONS.bulb;
     document.querySelectorAll(".dict-bulb").forEach(b => { if (!b.querySelector("svg")) b.innerHTML = ICONS.bulb; });
     const blitzBtn = document.getElementById("mode-blitz");
-    if (blitzBtn && !blitzBtn.querySelector("svg")) blitzBtn.innerHTML = `${ICONS.zap} Блиц`;
+      if (blitzBtn && !blitzBtn.querySelector("svg")) blitzBtn.innerHTML = `${ICONS.zap} Блиц`;
+      const fBtn = document.getElementById("test-fav-btn");
+      if (fBtn) {
+        if (!fBtn.querySelector("svg")) fBtn.innerHTML = ICONS.star;
+        const on = fBtn.classList.contains("active");
+        fBtn.style.setProperty("opacity", "1", "important");
+        fBtn.style.setProperty("filter", "none", "important");
+        fBtn.style.setProperty("color", on ? "#F59E0B" : "var(--text)", "important");
+        const poly = fBtn.querySelector("polygon");
+        if (poly) poly.setAttribute("fill", on ? "#F59E0B" : "none");
+      }
 
     const knowBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Уже знаю это слово"));
     if (knowBtn && !knowBtn.querySelector("svg")) {
