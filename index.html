@@ -1370,8 +1370,9 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     }
     if (typeof WORDS !== "undefined" && WORDS.length) {
       let pool = WORDS;
-      if (typeof mode !== "undefined" && mode === "fav" && state.favs?.length) {
-        pool = WORDS.filter(w => state.favs.includes(w.key));
+      const favPool = typeof getWordState === "function" ? WORDS.filter(w => getWordState(w.key).fav) : [];
+      if (typeof mode !== "undefined" && mode === "fav" && favPool.length) {
+        pool = favPool;
       } else if (typeof state !== "undefined" && state.target) {
         const unlearned = WORDS.filter(w => ((state.progress?.[w.key]?.streak || 0) < state.target));
         if (unlearned.length) pool = unlearned;
@@ -1603,7 +1604,27 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     if (blitzArea) blitzArea.style.display = "none";
     if (!eA) return;
     eA.style.display = "block";
-    if (!eA.children.length) appendSmartEgeBlock();
+    if (!document.getElementById("se4-legend-box")) {
+      const leg = document.createElement("div");
+      leg.id = "se4-legend-box";
+      leg.style.cssText = "margin-bottom:10px;border-radius:12px;border:1px solid var(--border);background:var(--card);overflow:hidden;text-align:left;";
+      leg.innerHTML = `<button type="button" id="se4-leg-toggle" style="width:100%;padding:9px 12px;background:none;border:none;color:var(--text);font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:space-between;cursor:pointer;"><span>Подсказка по цветам</span><span id="se4-leg-arr">▾</span></button>
+        <div id="se4-leg-body" style="display:none;padding:0 12px 10px;font-size:12px;line-height:1.5;color:var(--muted);border-top:1px solid var(--border);">
+          <div style="margin-top:6px;"><b style="color:#059669;">● Зелёный</b> — верное ударение, выписано правильно</div>
+          <div><b style="color:#D97706;">● Жёлтый</b> — верное ударение, но вы пропустили эту цифру</div>
+          <div><b style="color:#DC2626;">● Красный</b> — неверное ударение (выписано по ошибке)</div>
+          <div><b style="color:var(--text);">● Серый</b> — неверное ударение (верно пропущено)</div>
+        </div>`;
+      eA.prepend(leg);
+      document.getElementById("se4-leg-toggle").onclick = () => {
+        const b = document.getElementById("se4-leg-body");
+        const a = document.getElementById("se4-leg-arr");
+        const open = b.style.display === "none";
+        b.style.display = open ? "block" : "none";
+        a.textContent = open ? "▴" : "▾";
+      };
+    }
+    if (!eA.querySelector(".word-card")) appendSmartEgeBlock();
   }
 
   function appendSmartEgeBlock() {
