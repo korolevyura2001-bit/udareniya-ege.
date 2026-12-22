@@ -1225,10 +1225,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       bulbBtn.style.left = "14px";
       card.appendChild(bulbBtn);
     }
-    const favBtn = card ? card.querySelector("button:not(#mnemo-bulb)") : null;
-    if (favBtn && !favBtn.dataset.aligned) {
-      favBtn.dataset.aligned = "1";
-      favBtn.style.cssText = "position:absolute;top:11px;right:14px;width:36px;height:36px;border-radius:12px;border:1px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;padding:0 0 2px 0;line-height:1;";
+    
     
     const hasTip = typeof currentWord !== "undefined" && currentWord && !!(window.getWordTip && window.getWordTip(currentWord));
     bulbBtn.style.display = hasTip ? "flex" : "none";
@@ -1269,8 +1266,10 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     document.querySelectorAll(".dict-bulb").forEach(b => { if (!b.querySelector("svg")) b.innerHTML = ICONS.bulb; });
     const blitzBtn = document.getElementById("mode-blitz");
       if (blitzBtn && !blitzBtn.querySelector("svg")) blitzBtn.innerHTML = `${ICONS.zap} Блиц`;
-      
-
+      const fBtn = document.getElementById("test-fav-btn");
+      if (fBtn && !fBtn.querySelector("svg")) fBtn.innerHTML = ICONS.star;
+      const fPoly = fBtn ? fBtn.querySelector("polygon") : null;
+      if (fPoly) fPoly.setAttribute("fill", fBtn.classList.contains("active") ? "#F59E0B" : "none");
     const knowBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Уже знаю это слово"));
     if (knowBtn && !knowBtn.querySelector("svg")) {
       knowBtn.innerHTML = `${ICONS.check} Уже знаю это слово (убрать из теста)`;
