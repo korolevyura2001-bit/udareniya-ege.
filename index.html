@@ -1718,6 +1718,8 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       });
 
       if (state.mistakes.length > 30) state.mistakes = state.mistakes.slice(0, 30);
+      const rightSet = new Set(rightNums);
+      const onlyOrderWrong = !allOk && userSet.size === rightSet.size && [...rightSet].every(d => userSet.has(d));
       const digitsHtml = [...userSet].sort().map(d => `<span style="display:inline-block;padding:2px 8px;border-radius:8px;margin-right:4px;background:${rightSet.has(d) ? "rgba(16,185,129,0.18);color:#059669" : "rgba(239,68,68,0.18);color:#DC2626"};">${d}</span>`).join("");
       const resEl = document.getElementById(`se4res-${num}`);
       if (allOk) {
@@ -1727,6 +1729,9 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
         state.todaySolved += 2;
         if (state.todaySolved >= 5 && state.lastStreakDate !== today) { state.dailyStreak += 1; state.lastStreakDate = today; }
         resEl.innerHTML = `✓ Верно! Ваши цифры: ${digitsHtml} (+3 ★)`;
+      } else if (onlyOrderWrong) {
+        playTone(false);
+        resEl.innerHTML = `⚠️ Цифры верные, но нарушен порядок возрастания! Правильный ответ: <span style="color:#059669;">${rightNums.join("")}</span>`;
       } else {
         playTone(false);
         resEl.innerHTML = `✕ Ваши цифры: ${digitsHtml} • Правильный ответ: <span style="color:#059669;">${rightNums.join("")}</span>`;
