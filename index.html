@@ -1229,8 +1229,10 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       favBtn.dataset.aligned = "1";
       favBtn.style.cssText = "position:absolute;top:11px;right:14px;width:36px;height:36px;border-radius:12px;border:1px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;padding:0 0 2px 0;line-height:1;";
     }
-    if (favBtn && typeof currentWord !== "undefined" && currentWord && (!state.favs || !state.favs.includes(currentWord.key))) {
-      favBtn.style.color = "var(--text)";
+    if (favBtn) {
+      const isFav = (typeof state !== "undefined" && Array.isArray(state.favorites) && currentWord && state.favorites.includes(currentWord.key)) ||
+                    (typeof state !== "undefined" && Array.isArray(state.favs) && currentWord && state.favs.includes(currentWord.key));
+      favBtn.style.setProperty("color", isFav ? "#F59E0B" : "var(--text)", "important");
     }
     const hasTip = typeof currentWord !== "undefined" && currentWord && !!(window.getWordTip && window.getWordTip(currentWord));
     bulbBtn.style.display = hasTip ? "flex" : "none";
