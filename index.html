@@ -1360,6 +1360,8 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   }, true);
 
   let smartBlitzTimer = null;
+  let blitzCfgCount = 15;
+  let blitzCfgSec = 45;
   function runSmartBlitzMode() {
     clearInterval(smartBlitzTimer);
     const bL = document.getElementById("tm-learn"), bE = document.getElementById("tm-ege4"), bB = document.getElementById("tm-blitz");
@@ -1377,87 +1379,140 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     if (!blitzArea) return;
     blitzArea.style.display = "block";
 
-    const list = pickWeightedBatch(WORDS, 15, true);
-    let idx = 0, ok = 0, sec = 60;
-    const history = [];
-    const startTs = Date.now();
+    const noYo = s => String(s || "").replace(/ё/g, "е").replace(/Ё/g, "Е");
+    const chipStyle = (on) => `padding:7px 11px;border-radius:10px;border:1.5px solid ${on ? "#3B82F6" : "var(--border)"};background:${on ? "#3B82F6" : "var(--bg)"};color:${on ? "#fff" : "var(--text)"};font-weight:700;font-size:13px;cursor:pointer;`;
 
-    function renderStep() {
-      if (idx >= list.length || sec <= 0) {
-        clearInterval(smartBlitzTimer);
-        const spent = Math.min(60, Math.max(1, Math.round((Date.now() - startTs) / 1000)));
-        if (ok >= 10) {
-          state.score += 5;
-          const today = getDayStr(0);
-          if (state.todayDate !== today) { state.todayDate = today; state.todaySolved = 0; }
-          state.todaySolved += 3;
-          if (state.todaySolved >= 5 && state.lastStreakDate !== today) { state.dailyStreak += 1; state.lastStreakDate = today; }
-          saveState(); updateHeader();
-        }
-        const rowsHtml = history.map((item, i) => {
-          const isFav = state.favs?.includes(item.w.key);
-          const bg = item.isOk ? "rgba(16,185,129,0.13)" : "rgba(239,68,68,0.13)";
-          const bd = item.isOk ? "#10B981" : "#EF4444";
-          const col = item.isOk ? "#059669" : "#DC2626";
-          return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;background:${bg};border:1px solid ${bd};margin-bottom:6px;">
-            <span style="font-size:14px;font-weight:700;color:${col};">${i + 1}. ${item.w.correct}</span>
-            <button type="button" class="sb-fav-btn" data-key="${item.w.key}" style="background:none;border:none;font-size:20px;cursor:pointer;padding:0 4px;line-height:1;color:${isFav ? "#F59E0B" : "var(--muted)"};">${isFav ? "★" : "☆"}</button>
+    blitzArea.innerHTML = `<div class="word-card" style="padding:20px 16px;">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;text-transform:uppercase;">Настройка раунда</div>
+      <div style="font-size:22px;font-weight:800;margin-bottom:16px;display:flex;align-items:center;justify-content:center;gap:4px;">${ICONS.zap} Блиц-тренировка</div>
+      <div style="text-align:left;margin-bottom:14px;">
+        <div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;">Количество слов:</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          ${[10, 15, 20, 30].map(n => `<button type="button" class="bz-cnt-btn" data-v="${n}" style="${chipStyle(blitzCfgCount === n)}">${n}</button>`).join("")}
+          <input id="bz-cnt-in" type="text" inputmode="numeric" autocomplete="off" value="${blitzCfgCount}" style="width:62px;padding:7px 8px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-weight:700;font-size:14px;text-align:center;">
+        </div>
+      </div>
+      <div style="text-align:left;margin-bottom:18px;">
+        <div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;">Время (секунд):</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          ${[30, 45, 60, 90].map(s => `<button type="button" class="bz-sec-btn" data-v="${s}" style="${chipStyle(blitzCfgSec === s)}">${s}с</button>`).join("")}
+          <input id="bz-sec-in" type="text" inputmode="numeric" autocomplete="off" value="${blitzCfgSec}" style="width:62px;padding:7px 8px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-weight:700;font-size:14px;text-align:center;">
+        </div>
+      </div>
+      <button id="bz-start-btn" class="primary-btn" style="margin:0;font-size:16px;">Начать Блиц</button>
+    </div>`;
+
+    const cntIn = document.getElementById("bz-cnt-in");
+    const secIn = document.getElementById("bz-sec-in");
+    blitzArea.querySelectorAll(".bz-cnt-btn").forEach(b => {
+      b.onclick = () => {
+        blitzCfgCount = parseInt(b.dataset.v, 10) || 15;
+        cntIn.value = blitzCfgCount;
+        blitzArea.querySelectorAll(".bz-cnt-btn").forEach(x => x.style.cssText = chipStyle(parseInt(x.dataset.v, 10) === blitzCfgCount));
+      };
+    });
+    blitzArea.querySelectorAll(".bz-sec-btn").forEach(b => {
+      b.onclick = () => {
+        blitzCfgSec = parseInt(b.dataset.v, 10) || 45;
+        secIn.value = blitzCfgSec;
+        blitzArea.querySelectorAll(".bz-sec-btn").forEach(x => x.style.cssText = chipStyle(parseInt(x.dataset.v, 10) === blitzCfgSec));
+      };
+    });
+
+    document.getElementById("bz-start-btn").onclick = () => {
+      const cVal = parseInt((cntIn.value || "").replace(/\D/g, ""), 10);
+      const sVal = parseInt((secIn.value || "").replace(/\D/g, ""), 10);
+      blitzCfgCount = Math.min(245, Math.max(1, cVal || 15));
+      blitzCfgSec = Math.min(600, Math.max(5, sVal || 45));
+
+      const list = pickWeightedBatch(WORDS, blitzCfgCount, true);
+      let idx = 0, ok = 0, sec = blitzCfgSec;
+      const history = [];
+      const startTs = Date.now();
+
+      function renderStep() {
+        if (idx >= list.length || sec <= 0) {
+          clearInterval(smartBlitzTimer);
+          const spent = Math.min(blitzCfgSec, Math.max(1, Math.round((Date.now() - startTs) / 1000)));
+          const bonus = ok >= Math.ceil(list.length * 0.65) ? 5 : 0;
+          if (bonus) {
+            state.score += bonus;
+            const today = getDayStr(0);
+            if (state.todayDate !== today) { state.todayDate = today; state.todaySolved = 0; }
+            state.todaySolved += 3;
+            if (state.todaySolved >= 5 && state.lastStreakDate !== today) { state.dailyStreak += 1; state.lastStreakDate = today; }
+            saveState(); updateHeader();
+          }
+          const rowsHtml = history.map((item, i) => {
+            const isFav = state.favs.includes(item.w.key);
+            const bg = item.isOk ? "rgba(16,185,129,0.13)" : "rgba(239,68,68,0.13)";
+            const bd = item.isOk ? "#10B981" : "#EF4444";
+            const col = item.isOk ? "#059669" : "#DC2626";
+            return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;background:${bg};border:1px solid ${bd};margin-bottom:6px;">
+              <span style="font-size:14px;font-weight:700;color:${col};">${i + 1}. ${item.w.correct}</span>
+              <button type="button" class="sb-fav-btn" data-key="${item.w.key}" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:${isFav ? "#F59E0B" : "var(--muted)"};"><svg class="svg-ico" style="width:17px;height:17px" viewBox="0 0 24 24"><polygon fill="${isFav ? '#F59E0B' : 'none'}" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+            </div>`;
+          }).join("");
+          blitzArea.innerHTML = `<div class="word-card" style="padding:20px 16px;">
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">РЕЗУЛЬТАТ БЛИЦА</div>
+            <div style="font-size:28px;font-weight:800;margin-bottom:4px;">${ok} из ${list.length}</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Время: ${spent} сек${bonus ? " • +5 ★" : ""}</div>
+            <div style="text-align:left;max-height:320px;overflow-y:auto;padding-right:2px;">${rowsHtml || '<div style="text-align:center;color:var(--muted);">Нет отвеченных слов</div>'}</div>
+            <button id="sb-retry" class="primary-btn" style="margin-top:14px;margin-bottom:0;">Пройти ещё раз</button>
           </div>`;
-        }).join("");
+          blitzArea.querySelectorAll(".sb-fav-btn").forEach(b => {
+            b.onclick = () => {
+              toggleFavSmart(b.dataset.key, b);
+              const on = state.favs.includes(b.dataset.key);
+              b.style.color = on ? "#F59E0B" : "var(--muted)";
+              const p = b.querySelector("polygon");
+              if (p) p.setAttribute("fill", on ? "#F59E0B" : "none");
+            };
+          });
+          document.getElementById("sb-retry").onclick = runSmartBlitzMode;
+          return;
+        }
+        const w = list[idx];
+        const bad = w.options.filter(o => o !== w.correct);
+        const wrongOpt = bad[Math.floor(Math.random() * bad.length)] || w.lower;
+        const pair = [w.correct, wrongOpt].sort(() => Math.random() - 0.5);
+        const cleanCorrect = noYo(w.correct);
 
-        blitzArea.innerHTML = `<div class="word-card" style="padding:20px 16px;">
-          <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">РЕЗУЛЬТАТ БЛИЦА</div>
-          <div style="font-size:28px;font-weight:800;margin-bottom:4px;">${ok} из ${list.length}</div>
-          <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Время: ${spent} сек ${ok >= 10 ? "• +5 ★" : ""}</div>
-          <div style="text-align:left;max-height:320px;overflow-y:auto;padding-right:2px;">${rowsHtml || '<div style="text-align:center;color:var(--muted);">Нет отвеченных слов</div>'}</div>
-          <button id="sb-retry" class="primary-btn" style="margin-top:14px;margin-bottom:0;">Пройти ещё раз</button>
-        </div>`;
-        blitzArea.querySelectorAll(".sb-fav-btn").forEach(b => {
-          b.onclick = () => toggleFavSmart(b.dataset.key, b);
+        blitzArea.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:var(--muted);"><span>Слово ${idx + 1} из ${list.length}</span><span id="sb-clock" style="color:${sec <= 10 ? "#EF4444" : "var(--primary)"}">${sec} сек</span></div>
+          <div class="word-card" style="padding:24px 16px;margin-bottom:14px;">
+            <div class="word-title">${noYo(w.lower)}</div>
+            <div class="word-hint">${w.hint || "Выберите верное ударение"}</div>
+          </div>
+          <div class="options-list">${pair.map(o => `<button class="opt-btn sb-opt">${noYo(o)}</button>`).join("")}</div>`;
+
+        blitzArea.querySelectorAll(".sb-opt").forEach(btn => {
+          btn.onclick = () => {
+            const isOk = btn.textContent === cleanCorrect;
+            updateWordWeight(w.key, isOk);
+            history.push({ w, isOk });
+            if (isOk) {
+              ok++; playTone(true);
+              state.mistakes = state.mistakes.filter(k => k !== w.key);
+            } else {
+              playTone(false);
+              state.mistakes = state.mistakes.filter(k => k !== w.key);
+              state.mistakes.unshift(w.key);
+              if (state.mistakes.length > 30) state.mistakes.pop();
+            }
+            saveState(); idx++;
+            renderStep();
+          };
         });
-        document.getElementById("sb-retry").onclick = runSmartBlitzMode;
-        return;
       }
 
-      const w = list[idx];
-      const bad = w.options.filter(o => o !== w.correct);
-      const wrongOpt = bad[Math.floor(Math.random() * bad.length)] || w.lower;
-      const pair = [w.correct, wrongOpt].sort(() => Math.random() - 0.5);
-
-      blitzArea.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:var(--muted);"><span>Слово ${idx + 1} из ${list.length}</span><span id="sb-clock" style="color:${sec <= 10 ? "#EF4444" : "var(--primary)"};">${sec} сек</span></div>
-      <div class="word-card" style="padding:24px 16px;margin-bottom:14px;">
-        <div class="word-title">${w.lower}</div>
-        <div class="word-hint">${w.hint || "Выберите верное ударение"}</div>
-      </div>
-      <div class="options-list">${pair.map(o => `<button class="opt-btn sb-opt">${o}</button>`).join("")}</div>`;
-
-      blitzArea.querySelectorAll(".sb-opt").forEach(btn => {
-        btn.onclick = () => {
-          const isOk = btn.textContent === w.correct;
-          updateWordWeight(w.key, isOk);
-          history.push({ w, isOk });
-          if (isOk) {
-            ok++; playTone(true);
-            state.mistakes = state.mistakes.filter(k => k !== w.key);
-          } else {
-            playTone(false);
-            state.mistakes = state.mistakes.filter(k => k !== w.key);
-            state.mistakes.unshift(w.key);
-            if (state.mistakes.length > 30) state.mistakes.pop();
-          }
-          saveState(); idx++;
-          renderStep();
-        };
-      });
-    }
-
-    renderStep();
-    smartBlitzTimer = setInterval(() => {
-      sec--;
-      const cl = document.getElementById("sb-clock");
-      if (cl) { cl.textContent = `${sec} сек`; if (sec <= 10) cl.style.color = "#EF4444"; }
-      if (sec <= 0) renderStep();
-    }, 1000);
+      renderStep();
+      smartBlitzTimer = setInterval(() => {
+        sec--;
+        const cl = document.getElementById("sb-clock");
+        if (cl) { cl.textContent = `${sec} сек`; if (sec <= 10) cl.style.color = "#EF4444"; }
+        if (sec <= 0) renderStep();
+      }, 1000);
+    };
   }
   function runSmartEgeMode() {
     clearInterval(smartBlitzTimer);
@@ -1500,7 +1555,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       const isFav = state.favs?.includes(it.w.key);
       return `<div id="se4r-${num}-${idx}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;margin-bottom:5px;font-size:15px;font-weight:600;border:1px solid transparent;">
         <div class="se4-text">${idx + 1}) ${it.shown} <span style="font-size:12px;color:var(--muted);font-weight:400;">${it.w.hint ? "(" + it.w.hint + ")" : ""}</span></div>
-        <button type="button" class="se4-fav" data-key="${it.w.key}" style="background:none;border:none;font-size:19px;cursor:pointer;padding:0 2px;line-height:1;flex-shrink:0;color:${isFav ? "#F59E0B" : "var(--muted)"};">${isFav ? "★" : "☆"}</button>
+        <button type="button" class="se4-fav" data-key="${it.w.key}" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;flex-shrink:0;color:${isFav ? "#F59E0B" : "var(--muted)"};"><svg class="svg-ico" style="width:17px;height:17px" viewBox="0 0 24 24"><polygon fill="${isFav ? '#F59E0B' : 'none'}" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
       </div>`;
     }).join("");
 
@@ -1510,8 +1565,14 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     eA.appendChild(card);
 
     card.querySelectorAll(".se4-fav").forEach(b => {
-      b.onclick = () => toggleFavSmart(b.dataset.key, b);
-    });
+        b.onclick = () => {
+          toggleFavSmart(b.dataset.key, b);
+          const on = state.favs.includes(b.dataset.key);
+          b.style.color = on ? "#F59E0B" : "var(--muted)";
+          const p = b.querySelector("polygon");
+          if (p) p.setAttribute("fill", on ? "#F59E0B" : "none");
+        };
+      });
 
     const inp = document.getElementById(`se4in-${num}`), btn = document.getElementById(`se4btn-${num}`);
     btn.onclick = () => {
