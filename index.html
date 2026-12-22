@@ -640,7 +640,14 @@ const statusHtml = isLearned ? `<span class="status-learned">✓ Выучено<
     }
     if (isLearned) row.querySelector(".forget-btn").onclick = () => askForget(w.key, w.lower);
     else row.querySelector(".know-btn").onclick = () => { st.streak = state.target; saveState(); updateHeader(); if (document.getElementById("screen-dict").classList.contains("active")) renderDict(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); if (currentWord && currentWord.key === w.key) pickNextWord(); };
-    row.querySelector(".item-star").onclick = (e) => { st.fav = !st.fav; e.target.classList.toggle("active", st.fav); saveState(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); };
+    const sBtn = row.querySelector(".item-star");
+    const paintStar = () => {
+      sBtn.innerHTML = `<svg class="svg-ico" style="width:17px;height:17px" viewBox="0 0 24 24"><polygon fill="${st.fav ? '#F59E0B' : 'none'}" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      sBtn.style.color = st.fav ? "#F59E0B" : "var(--muted)";
+      sBtn.style.opacity = "1";
+    };
+    paintStar();
+    sBtn.onclick = () => { st.fav = !st.fav; paintStar(); saveState(); if (document.getElementById("screen-fav").classList.contains("active")) renderFav(); };
 const actBox = row.querySelector(".word-actions");
   if (actBox && window.makeTargetMiniBtn) {
     const tBtn = window.makeTargetMiniBtn(w.key);
@@ -1158,7 +1165,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   function upgradeIcons() {
     if (typeof bulbBtn !== "undefined" && bulbBtn && !bulbBtn.querySelector("svg")) bulbBtn.innerHTML = ICONS.bulb;
     document.querySelectorAll(".dict-bulb").forEach(b => { if (!b.querySelector("svg")) b.innerHTML = ICONS.bulb; });
-    const blitzBtn = document.getElementById("mode-blitz");
+    const blitzBtn = document.getElementById("tm-blitz");
       if (blitzBtn && !blitzBtn.querySelector("svg")) blitzBtn.innerHTML = `${ICONS.zap} Блиц`;
       const fBtn = document.getElementById("test-fav-btn");
       if (fBtn && !fBtn.querySelector("svg")) {
