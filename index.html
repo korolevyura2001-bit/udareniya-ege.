@@ -37,8 +37,9 @@
   .dot.filled { background: var(--success); box-shadow: 0 0 6px rgba(16,185,129,0.5); transform: scale(1.1); }
   .word-title { font-size: 32px; font-weight: 800; letter-spacing: 0.4px; color: var(--text); }
   .word-hint { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 18px; }
-  .fav-btn { position: absolute; top: 14px; right: 14px; background: none; border: none; font-size: 24px; cursor: pointer; color: #64748B; opacity: 0.45; transition: all 0.2s; }
-  .fav-btn.active { color: var(--gold); opacity: 1; transform: scale(1.12); }
+  .fav-btn { position: absolute; top: 11px; right: 14px; width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: transform 0.15s, color 0.15s; }
+    .fav-btn.active { color: #F59E0B; transform: scale(1.06); }
+    .svg-ico { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.1; fill: none; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; flex-shrink: 0; }
   .options-list { display: flex; flex-direction: column; gap: 11px; }
   .opt-btn { background: var(--card); border: 2px solid var(--border); border-radius: 16px; padding: 15px; font-size: 20px; font-weight: 700; color: var(--text); cursor: pointer; transition: transform 0.12s ease, border-color 0.15s, background 0.15s; text-align: center; box-shadow: 0 3px 10px rgba(15,23,42,0.03); }
   .opt-btn:active { transform: scale(0.97); }
@@ -59,9 +60,8 @@
   .status-learned { color: var(--success); font-weight: 600; }
   .item-actions { display: flex; align-items: center; gap: 4px; }
   .forget-btn { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 14px; color: var(--muted); cursor: pointer; }
-  .item-star { background: none; border: none; font-size: 22px; color: var(--text); opacity: 0.85; cursor: pointer; padding: 4px; transition: color 0.15s, opacity 0.15s; }
-    #test-fav-btn { color: var(--text) !important; opacity: 0.85 !important; }
-    .item-star.active, #test-fav-btn.active { color: #F59E0B !important; opacity: 1 !important; }
+  .item-star { background: none; border: none; font-size: 22px; color: var(--text); opacity: 0.85; cursor: pointer; padding: 4px; transition: color 0.15s; }
+    .item-star.active { color: #F59E0B; opacity: 1; }
   .nick-row { display: flex; gap: 8px; margin-bottom: 14px; }
   .nick-input { flex: 1; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; outline: none; }
   .nick-save { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
