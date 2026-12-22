@@ -1510,11 +1510,12 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     btn.onclick = () => {
       const raw = (inp.value || "").replace(/[^1-5]/g, "");
       if (!raw) { showMsg("Введите цифры от 1 до 5"); return; }
-      const userSet = new Set(raw.split(""));
       const rightNums = items.map((it, i) => it.isRight ? String(i + 1) : "").filter(Boolean);
-      const rightSet = new Set(rightNums);
-      inp.disabled = true; btn.disabled = true; btn.style.opacity = "0.5";
-      const allOk = userSet.size === rightSet.size && [...rightSet].every(d => userSet.has(d));
+        const userSet = new Set(raw.split(""));
+        inp.disabled = true;
+        btn.disabled = true;
+        btn.style.opacity = "0.5";
+        const allOk = raw === rightNums.join("");
 
       items.forEach((it, idx) => {
         const r = document.getElementById(`se4r-${num}-${idx}`);
