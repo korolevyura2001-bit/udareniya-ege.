@@ -121,17 +121,23 @@
     </div>
   </div>
   <div id="screen-fav" class="screen">
-    <button class="primary-btn" id="train-fav-btn" onclick="startFavMode()" style="display:none;align-items:center;justify-content:center;gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Тренировать мои слова</span></button>
-    <div id="fav-list"></div>
+    <div id="fav-train-box" style="display:none;"></div>
+    <div id="fav-main-box">
+      <button class="primary-btn" id="train-fav-btn" onclick="startFavMode()" style="display:none;align-items:center;justify-content:center;gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Тренировать мои слова</span></button>
+      <div id="fav-list"></div>
+    </div>
   </div>
   <div id="screen-dict" class="screen">
-  <input type="text" class="search-input" id="dict-search" placeholder="Поиск слова..." oninput="renderDict()">
-  <div style="display:flex;gap:6px;margin-bottom:12px">
-    <button id="df-all" onclick="setDictFilter('all')" style="flex:1;padding:8px;border-radius:10px;border:1px solid #3B82F6;background:#3B82F6;color:#fff;font-size:12px;font-weight:700;cursor:pointer">Все</button>
-    <button id="df-todo" onclick="setDictFilter('todo')" style="flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">Учу</button>
-    <button id="df-done" onclick="setDictFilter('done')" style="flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">Выучено ✓</button>
-  </div>
-  <div id="dict-list"></div>
+    <div id="dict-train-box" style="display:none;"></div>
+    <div id="dict-main-box">
+      <input type="text" class="search-input" id="dict-search" placeholder="Поиск слова..." oninput="renderDict()">
+      <div style="display:flex;gap:6px;margin-bottom:12px;">
+        <button id="df-all" onclick="setDictFilter('all')" style="flex:1;padding:8px;border-radius:10px;border:1px solid #3B82F6;background:#3B82F6;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Все</button>
+        <button id="df-todo" onclick="setDictFilter('todo')" style="flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;">Учу</button>
+        <button id="df-done" onclick="setDictFilter('done')" style="flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;">Выучено ✓</button>
+      </div>
+      <div id="dict-list"></div>
+    </div>
   </div>
   <div id="screen-support" class="screen">
     <div class="word-card" style="padding:18px;margin-bottom:14px;">
