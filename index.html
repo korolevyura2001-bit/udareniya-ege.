@@ -858,7 +858,7 @@ async function saveCloudBackup() {
       body: JSON.stringify({ state: JSON.stringify(state), updatedAt: Date.now() })
     });
     if (!res.ok) throw new Error();
-    showMsg("✅ Облако привязано! Теперь весь ваш прогресс будет сохраняться автоматически.");
+    showMsg("Облако привязано! Теперь весь ваш прогресс будет сохраняться автоматически.");
   } catch (e) { showMsg("Не удалось сохранить в облако. Проверьте интернет."); }
 }
 
@@ -874,7 +874,7 @@ async function loadCloudBackup() {
       state.cloudEmail = document.getElementById("cloud-email").value.trim().toLowerCase();
       saveState(); applyPrefs(); updateHeader(); pickNextWord(); renderSupport(); closeSettings();
     
-    showMsg("🎉 Прогресс успешно восстановлен и привязан к автосохранению!");
+    showMsg("Прогресс успешно восстановлен и привязан к автосохранению!");
   } catch (e) { showMsg("Ошибка при загрузке сохранения. Проверьте интернет."); }
 }
 applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
