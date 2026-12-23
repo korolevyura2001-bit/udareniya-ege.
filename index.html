@@ -171,6 +171,13 @@
     <p>Сколько правильных ответов подряд нужно, чтобы слово считалось выученным?</p>
     <div class="target-grid" id="target-grid"></div>
     <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
+      <h3 style="font-size:16px;margin-bottom:4px;">Словарь для тренировки</h3>
+      <p style="font-size:12px;margin-bottom:10px;">Выберите базовый список ФИПИ или расширенный словарь повышенной сложности.</p>
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <button type="button" id="dict-scope-fipi" onclick="setDictScope('fipi')" style="flex:1;padding:10px 8px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12.5px;font-weight:700;cursor:pointer;">Только ФИПИ</button>
+        <button type="button" id="dict-scope-all" onclick="setDictScope('all')" style="flex:1;padding:10px 8px;border-radius:12px;border:1px solid #3B82F6;background:#3B82F6;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">Весь словарь</button>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
     <h3 style="font-size:16px;margin-bottom:4px">☁️ Облачное сохранение</h3>
     <p style="font-size:12px;margin-bottom:10px">Сохраните прогресс по почте и 4-значному PIN-коду, чтобы не потерять его при переустановке.</p>
     <input type="email" id="cloud-email" placeholder="Ваша почта (например, ivan@mail.ru)" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;margin-bottom:8px;outline:none">
@@ -192,30 +199,38 @@
     </div>
   </div>
 </div>
+<script src="extra_words.js"></script>
 <script>
 const FIREBASE_DB_URL = "https://udareniya-ege-default-rtdb.firebaseio.com"; // Сюда в обновлении 1.1 вставим ссылку на Firebase Realtime Database
 const DATA = "аэропОрты,бАнты,бОроду|вин. п.,бухгАлтеров,вероисповЕдание,водопровОд,газопровОд,граждАнство,дефИс,дешевИзна,диспансЕр,договорЁнность,договОр,докумЕнт,досУг,еретИк,жалюзИ,знАчимость,Иксы,каталОг,квартАл,киломЕтр,кОнусов,корЫсть,крАны,кремЕнь,кремнЯ,лЕкторов,лОктя|род. п.,локтЕй|род. п. мн. ч.,лыжнЯ,мЕстностей|род. п.,намЕрение,нЕдруг,недУг,некролОг,нЕнависть,нефтепровОд,новостЕй|род. п. мн. ч.,нОгтя|род. п.,ногтЕй|род. п. мн. ч.,Отзыв|о книге,отзЫв|посла из страны,Отрочество,партЕр,портфЕль,придАное,призЫв,свЁкла,сирОты,созЫв,сосредотОчение,срЕдства,стАтуя,столЯр,тамОжня,тОрты,тУфля,цемЕнт,цЕнтнер,цепОчка,шАрфы,шофЁр,экспЕрт,вернА,вЕрба,евАнгелие,завИдно,знАчимый,красИвее,красИвейший,кУхонный,ловкА,мозаИчный,оптОвый,прозорлИвый,прозорлИва,слИвовый,бОльшая|сравнительная степень,бралА,бралАсь,взялА,взялАсь,влилАсь,ворвалАсь,воспринЯть,воспринялА,воссоздалА,вручИт,гналА,гналАсь,добралА,добралАсь,дождалАсь,дозвонИтся,дозИровать,ждалА,закУпорить,занЯть,зАнял,занялА|она,зАняло|оно,зАняли,заперлА,запломбировАть,защемИт,звалА,звонИт,звонИшь,кАшлянуть,клАла,клЕить,крАлась,кровоточИть,лгалА,лилА,лилАсь,наделИт,надорвалАсь,назвалАсь,накренИтся,налилА,нарвалА,начАть,нАчал,началА,нАчали,обзвонИт,облегчИть,облегчИт,облилАсь,обнялАсь,обогналА,ободралА,ободрИть,ободрИт,ободрИться,ободрИтся,обострИть,одолжИть,одолжИт,озлОбить,оклЕить,окружИт,опОшлить,освЕдомиться,освЕдомится,отбылА,отдАть,отдалА,откУпорить,отозвалА,отозвалАсь,перезвонИт,перелилА,плодоносИть,пломбировАть,повторИт,позвалА,позвонИт,позвонИшь,полилА,положИть,положИл,понЯть,понялА,послАть,послАла,прибЫть,прИбыл,прибылА,прИбыли,принЯть,прИнял,принялА,прИняли,рвалА,сверлИт,сверлИшь,снялА,создалА,сорвалА,убралА,углубИть,укрепИт,чЕрпать,щемИт,щЁлкать,довезЁнный,зАгнутый,зАнятый,занятА,зАпертый,запертА,заселЁнный,заселенА,кровоточАщий,молЯщий,нажИвший,налИвший,нанЯвшийся,начАвший,нАчатый,низведЁнный,облегчЁнный,ободрЁнный,обострЁнный,отключЁнный,повторЁнный,поделЁнный,понЯвший,прИнятый,принятА,приручЁнный,прожИвший,снятА,сОгнутый,углублЁнный,закУпорив,начАв,начАвшись,отдАв,понЯв,прибЫв,создАв,вОвремя,баловАть,балУясь,включИть,включИт,включИм,включИшь,включенА,добелА,дОверху,дОнизу,дОсуха,зАсветло,крАдучись,навернякА,надОлго,ненадОлго,отчАсти,поедОм,сОслепу";
 const VOWELS = "аеёиоуыэюяАЕЁИОУЫЭЮЯ";
-const WORDS = DATA.split(",").map((entry, idx) => {
-  const [raw, hint] = entry.split("|");
-  const lower = raw.toLowerCase();
-  let options = [];
-  for (let i = 0; i < lower.length; i++) {
-    if (VOWELS.includes(lower[i])) {
-      let v = lower.slice(0, i) + lower[i].toUpperCase() + lower.slice(i + 1);
-      if (lower[i] === "ё") v = lower.slice(0, i) + "Ё" + lower.slice(i + 1);
-      options.push(v);
+  function parseWordEntry(entry, idx, isExtra) {
+    const [raw, hint] = entry.split("|");
+    const lower = raw.toLowerCase();
+    let options = [];
+    for (let i = 0; i < lower.length; i++) {
+      if (VOWELS.includes(lower[i])) {
+        let v = lower.slice(0, i) + lower[i].toUpperCase() + lower.slice(i + 1);
+        if (lower[i] === "ё") v = lower.slice(0, i) + "Ё" + lower.slice(i + 1);
+        options.push(v);
+      }
     }
+    if (!options.includes(raw)) options.push(raw);
+    if (options.length > 4) {
+      let others = options.filter(o => o !== raw).sort(() => Math.random() - 0.5).slice(0, 3);
+      others.push(raw);
+      options = others;
+    }
+    options.sort((a, b) => a.search(/[А-ЯЁ]/) - b.search(/[А-ЯЁ]/));
+    return { id: idx, key: entry, lower, correct: raw, hint: hint || "", options, isExtra: !!isExtra };
   }
-  if (!options.includes(raw)) options.push(raw);
-  if (options.length > 4) {
-    let others = options.filter(o => o !== raw).sort(() => Math.random() - 0.5).slice(0, 3);
-    others.push(raw);
-    options = others;
-  }
-  options.sort((a, b) => a.search(/[А-ЯЁ]/) - b.search(/[А-ЯЁ]/));
-  return { id: idx, key: entry, lower, correct: raw, hint: hint || "", options };
-});
+  const FIPI_WORDS = DATA.split(",").map((entry, idx) => parseWordEntry(entry, idx, false));
+  const fipiKeys = new Set(FIPI_WORDS.map(w => w.key));
+  const EXTRA_WORDS = (typeof EXTRA_DATA === "string" && EXTRA_DATA.trim())
+    ? EXTRA_DATA.split(",").map(s => s.trim()).filter(s => s && !fipiKeys.has(s)).map((entry, idx) => parseWordEntry(entry, FIPI_WORDS.length + idx, true))
+    : [];
+  const ALL_WORDS = [...FIPI_WORDS, ...EXTRA_WORDS];
+  let WORDS = ALL_WORDS;
 let state = JSON.parse(localStorage.getItem("orthoepy_ege_v6")) || {
   score: 0, progress: {}, dark: false, sound: true, target: 4,
   uid: "u_" + Math.random().toString(36).slice(2, 10),
@@ -1516,80 +1531,113 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     }
   }, true);
 
-  let smartBlitzTimer = null;
-  let blitzCfgCount = 15;
-  let blitzCfgSec = 45;
-  function runSmartBlitzMode() {
-    clearInterval(smartBlitzTimer);
-    const bL = document.getElementById("tm-learn"), bE = document.getElementById("tm-ege4"), bB = document.getElementById("tm-blitz");
-    [bL, bE, bB].forEach(b => {
-      if (!b) return;
-      const active = b === bB;
-      b.style.background = active ? "#3B82F6" : "var(--card)";
-      b.style.color = active ? "#fff" : "var(--text)";
-      b.style.borderColor = active ? "#3B82F6" : "var(--border)";
-    });
-    const qA = document.getElementById("quiz-area"), dA = document.getElementById("done-area"), eA = document.getElementById("ege4-area"), blitzArea = document.getElementById("blitz-area");
-    if (qA) qA.style.display = "none";
-    if (dA) dA.style.display = "none";
-    if (eA) eA.style.display = "none";
-    if (!blitzArea) return;
-    blitzArea.style.display = "block";
-
-    const noYo = s => String(s || "").replace(/ё/g, "е").replace(/Ё/g, "Е");
-    const chipStyle = (on) => `padding:7px 11px;border-radius:10px;border:1.5px solid ${on ? "#3B82F6" : "var(--border)"};background:${on ? "#3B82F6" : "var(--bg)"};color:${on ? "#fff" : "var(--text)"};font-weight:700;font-size:13px;cursor:pointer;`;
-
-    blitzArea.innerHTML = `<div class="word-card" style="padding:20px 16px;">
-      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;text-transform:uppercase;">Настройка раунда</div>
-      <div style="font-size:22px;font-weight:800;margin-bottom:16px;display:flex;align-items:center;justify-content:center;gap:4px;">${ICONS.zap} Блиц-тренировка</div>
-      <div style="text-align:left;margin-bottom:14px;">
-        <div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;">Количество слов:</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          ${[10, 15, 20, 30].map(n => `<button type="button" class="bz-cnt-btn" data-v="${n}" style="${chipStyle(blitzCfgCount === n)}">${n}</button>`).join("")}
-          <input id="bz-cnt-in" type="text" inputmode="numeric" autocomplete="off" placeholder="Своё" value="${[10,15,20,30].includes(blitzCfgCount) ? "" : blitzCfgCount}" style="width:68px;padding:7px 8px;border-radius:10px;border:1.5px dashed #3B82F6;background:var(--bg);color:var(--text);font-weight:700;font-size:13px;text-align:center;">
-        </div>
-      </div>
-      <div style="text-align:left;margin-bottom:18px;">
-        <div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;">Время (секунд):</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          ${[30, 45, 60, 90].map(s => `<button type="button" class="bz-sec-btn" data-v="${s}" style="${chipStyle(blitzCfgSec === s)}">${s}с</button>`).join("")}
-          <input id="bz-sec-in" type="text" inputmode="numeric" autocomplete="off" placeholder="Своё" value="${[30,45,60,90].includes(blitzCfgSec) ? "" : blitzCfgSec}" style="width:68px;padding:7px 8px;border-radius:10px;border:1.5px dashed #3B82F6;background:var(--bg);color:var(--text);font-weight:700;font-size:13px;text-align:center;">
-        </div>
-      </div>
-      <button id="bz-start-btn" class="primary-btn" style="margin:0;font-size:16px;">Начать Блиц</button>
-    </div>`;
-
-    const cntIn = document.getElementById("bz-cnt-in");
-    const secIn = document.getElementById("bz-sec-in");
-    blitzArea.querySelectorAll(".bz-cnt-btn").forEach(b => {
-      b.onclick = () => {
-        blitzCfgCount = parseInt(b.dataset.v, 10) || 15;
-        cntIn.value = "";
-        blitzArea.querySelectorAll(".bz-cnt-btn").forEach(x => x.style.cssText = chipStyle(parseInt(x.dataset.v, 10) === blitzCfgCount));
-      };
-    });
-    cntIn.oninput = () => {
-      const v = parseInt((cntIn.value || "").replace(/\D/g, ""), 10);
-      if (v) { blitzCfgCount = v; blitzArea.querySelectorAll(".bz-cnt-btn").forEach(x => x.style.cssText = chipStyle(false)); }
+  window.setDictScope = function(scope) {
+      state.dictScope = scope === "fipi" ? "fipi" : "all";
+      WORDS = state.dictScope === "fipi" ? FIPI_WORDS : ALL_WORDS;
+      saveState();
+      const bF = document.getElementById("dict-scope-fipi");
+      const bA = document.getElementById("dict-scope-all");
+      if (bF && bA) {
+        const isF = state.dictScope === "fipi";
+        bF.style.background = isF ? "#3B82F6" : "var(--bg)";
+        bF.style.color = isF ? "#fff" : "var(--text)";
+        bF.style.borderColor = isF ? "#3B82F6" : "var(--border)";
+        bA.style.background = !isF ? "#3B82F6" : "var(--bg)";
+        bA.style.color = !isF ? "#fff" : "var(--text)";
+        bA.style.borderColor = !isF ? "#3B82F6" : "var(--border)";
+      }
+      if (typeof renderDict === "function") renderDict();
+      if (typeof pickNextWord === "function" && document.getElementById("tab-test")?.classList.contains("active")) pickNextWord();
     };
-    blitzArea.querySelectorAll(".bz-sec-btn").forEach(b => {
-      b.onclick = () => {
-        blitzCfgSec = parseInt(b.dataset.v, 10) || 45;
-        secIn.value = "";
-        blitzArea.querySelectorAll(".bz-sec-btn").forEach(x => x.style.cssText = chipStyle(parseInt(x.dataset.v, 10) === blitzCfgSec));
+    setTimeout(() => window.setDictScope(state.dictScope || "all"), 0);
+
+    let smartBlitzTimer = null;
+    let blitzCfgCount = 15;
+    let blitzCfgSec = 45;
+    function runSmartBlitzMode() {
+      clearInterval(smartBlitzTimer);
+      const bL = document.getElementById("tm-learn"), bE = document.getElementById("tm-ege4"), bB = document.getElementById("tm-blitz");
+      [bL, bE, bB].forEach(b => {
+        if (!b) return;
+        const active = b === bB;
+        b.style.background = active ? "#3B82F6" : "var(--card)";
+        b.style.color = active ? "#fff" : "var(--text)";
+        b.style.borderColor = active ? "#3B82F6" : "var(--border)";
+      });
+      const qA = document.getElementById("quiz-area"), dA = document.getElementById("done-area"), eA = document.getElementById("ege4-area"), blitzArea = document.getElementById("blitz-area");
+      if (qA) qA.style.display = "none";
+      if (dA) dA.style.display = "none";
+      if (eA) eA.style.display = "none";
+      if (!blitzArea) return;
+      blitzArea.style.display = "block";
+
+      const noYo = s => String(s || "").replace(/ё/g, "e").replace(/Ё/g, "E");
+      const chipStyle = (on) => `padding:7px 11px;border-radius:10px;border:1.5px solid ${on ? "#3B82F6" : "var(--border)"};background:${on ? "#3B82F6" : "var(--bg)"};color:${on ? "#fff" : "var(--text)"};font-weight:700;font-size:13px;cursor:pointer;`;
+      const curScope = state.dictScope === "fipi" ? "fipi" : "all";
+
+      blitzArea.innerHTML = `<div class="word-card" style="padding:20px 16px;">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;text-transform:uppercase;">Настройка раунда</div>
+          <div style="font-size:22px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:4px;">${ICONS.zap} Блиц-тренировка</div>
+          <div style="text-align:left;margin-bottom:14px;">
+            <div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;">Словарь:</div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="bz-scope-btn" data-s="fipi" style="flex:1;${chipStyle(curScope === "fipi")}">Только ФИПИ (${FIPI_WORDS.length})</button>
+              <button type="button" class="bz-scope-btn" data-s="all" style="flex:1;${chipStyle(curScope === "all")}">Весь словарь (${ALL_WORDS.length})</button>
+            </div>
+          </div>
+          <div style="text-align:left;margin-bottom:14px;">
+            <div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;">Количество слов:</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              ${[10, 15, 20, 30].map(n => `<button type="button" class="bz-cnt-btn" data-v="${n}" style="${chipStyle(blitzCfgCount === n)}">${n}</button>`).join("")}
+              <input id="bz-cnt-in" type="text" inputmode="numeric" autocomplete="off" placeholder="Своё" value="${[10,15,20,30].includes(blitzCfgCount) ? "" : blitzCfgCount}" style="width:68px;padding:7px 8px;border-radius:10px;border:1.5px dashed #3B82F6;background:var(--bg);color:var(--text);font-weight:700;font-size:13px;text-align:center;">
+            </div>
+          </div>
+          <div style="text-align:left;margin-bottom:18px;">
+            <div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;">Время (секунд):</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              ${[30, 45, 60, 90].map(s => `<button type="button" class="bz-sec-btn" data-v="${s}" style="${chipStyle(blitzCfgSec === s)}">${s}с</button>`).join("")}
+              <input id="bz-sec-in" type="text" inputmode="numeric" autocomplete="off" placeholder="Своё" value="${[30,45,60,90].includes(blitzCfgSec) ? "" : blitzCfgSec}" style="width:68px;padding:7px 8px;border-radius:10px;border:1.5px dashed #3B82F6;background:var(--bg);color:var(--text);font-weight:700;font-size:13px;text-align:center;">
+            </div>
+          </div>
+          <button id="bz-start-btn" class="primary-btn" style="margin:0;font-size:16px;">Начать Блиц</button>
+        </div>`;
+
+      blitzArea.querySelectorAll(".bz-scope-btn").forEach(b => {
+        b.onclick = () => {
+          window.setDictScope(b.dataset.s);
+          blitzArea.querySelectorAll(".bz-scope-btn").forEach(x => x.style.cssText = `flex:1;${chipStyle(x.dataset.s === state.dictScope)}`);
+        };
+      });
+      const cntIn = document.getElementById("bz-cnt-in");
+      const secIn = document.getElementById("bz-sec-in");
+      blitzArea.querySelectorAll(".bz-cnt-btn").forEach(b => {
+        b.onclick = () => {
+          blitzCfgCount = parseInt(b.dataset.v, 10) || 15;
+          cntIn.value = "";
+          blitzArea.querySelectorAll(".bz-cnt-btn").forEach(x => x.style.cssText = chipStyle(parseInt(x.dataset.v, 10) === blitzCfgCount));
+        };
+      });
+      cntIn.oninput = () => {
+        const v = parseInt((cntIn.value || "").replace(/\D/g, ""), 10);
+        if (v) { blitzCfgCount = v; blitzArea.querySelectorAll(".bz-cnt-btn").forEach(x => x.style.cssText = chipStyle(false)); }
       };
-    });
-    secIn.oninput = () => {
-      const v = parseInt((secIn.value || "").replace(/\D/g, ""), 10);
-      if (v) { blitzCfgSec = v; blitzArea.querySelectorAll(".bz-sec-btn").forEach(x => x.style.cssText = chipStyle(false)); }
-    };
+      blitzArea.querySelectorAll(".bz-sec-btn").forEach(b => {
+        b.onclick = () => {
+          blitzCfgSec = parseInt(b.dataset.v, 10) || 45;
+          secIn.value = "";
+          blitzArea.querySelectorAll(".bz-sec-btn").forEach(x => x.style.cssText = chipStyle(parseInt(x.dataset.v, 10) === blitzCfgSec));
+        };
+      });
+      secIn.oninput = () => {
+        const v = parseInt((secIn.value || "").replace(/\D/g, ""), 10);
+        if (v) { blitzCfgSec = v; blitzArea.querySelectorAll(".bz-sec-btn").forEach(x => x.style.cssText = chipStyle(false)); }
+      };
 
-    document.getElementById("bz-start-btn").onclick = () => {
-      const cVal = parseInt((cntIn.value || "").replace(/\D/g, ""), 10);
-      const sVal = parseInt((secIn.value || "").replace(/\D/g, ""), 10);
-      blitzCfgCount = Math.min(245, Math.max(1, cVal || blitzCfgCount));
-      blitzCfgSec = Math.min(600, Math.max(5, sVal || blitzCfgSec));
-
+      document.getElementById("bz-start-btn").onclick = () => {
+        const cVal = parseInt((cntIn.value || "").replace(/\D/g, ""), 10);
+        const sVal = parseInt((secIn.value || "").replace(/\D/g, ""), 10);
+        blitzCfgCount = Math.min(WORDS.length, Math.max(1, cVal || blitzCfgCount));
+        blitzCfgSec = Math.min(600, Math.max(5, sVal || blitzCfgSec));
       const list = pickWeightedBatch(WORDS, blitzCfgCount, true);
       let idx = 0, ok = 0, sec = blitzCfgSec;
       const history = [];
