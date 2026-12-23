@@ -941,7 +941,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     } else {
       state.mistakes = state.mistakes.filter(k => k !== wKey);
       state.mistakes.unshift(wKey);
-      if (state.mistakes.length > 30) state.mistakes.pop();
+      
     }
     saveState();
   };
@@ -951,7 +951,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       const next = WORDS.find(w => w.key === state.mistakes[0]);
       if (next) { currentWord = next; lastWordKey = currentWord.key; renderQuestion(); return; }
       exitMistakesMode();
-      showMsg("🎉 Все ошибки отработаны!");
+      showMsg("Все ошибки отработаны!");
       return;
     }
     origPick.apply(this, arguments);
