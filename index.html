@@ -88,7 +88,7 @@
 <body>
 <div class="topbar">
   <div class="progress-wrap">
-    <div class="progress-labels"><span>Выучено</span><span id="progress-text">0 / 0</span></div>
+    <span>Выучено</span><span id="progress-text">—</span></div>
     <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
   </div>
   <div class="top-actions">
@@ -107,7 +107,7 @@
       <div class="word-card">
         <button class="fav-btn" id="test-fav-btn">★</button>
         <div class="streak-dots" id="streak-dots"></div>
-        <div class="word-title" id="current-word">завидно</div>
+        <div class="word-title" id="current-word">&nbsp;</div>
         <div class="word-hint" id="word-hint">Выберите вариант с верным ударением</div>
       </div>
       <div class="options-list" id="options-list"></div>
@@ -115,7 +115,7 @@
 
     </div>
     <div id="done-area" class="done-box" style="display:none;">
-      <h2 id="done-title">Все слова выучены! 🎉</h2>
+      <h2 id="done-title">Все слова выучены!</h2>
       <p id="done-desc" style="margin:10px 0 18px;color:var(--muted);">Вы достигли цели по каждому слову из словаря ЕГЭ.</p>
       <button class="primary-btn" id="done-btn" onclick="resetProgress()">Пройти заново</button>
     </div>
@@ -1533,7 +1533,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
 
   window.setDictScope = function(scope) {
       state.dictScope = scope === "fipi" ? "fipi" : "all";
-      WORDS = state.dictScope === "fipi" ? FIPI_WORDS : ALL_WORDS;
+      WORDS = (state.dictScope === "fipi" || !ALL_WORDS.length) ? FIPI_WORDS : ALL_WORDS;
       saveState();
       const bF = document.getElementById("dict-scope-fipi");
       const bA = document.getElementById("dict-scope-all");
@@ -1548,7 +1548,8 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
       }
       if (typeof updateHeader === "function") updateHeader();
       if (typeof renderDict === "function") renderDict();
-      if (typeof pickNextWord === "function" && document.getElementById("tab-test")?.classList.contains("active")) pickNextWord();
+      const scr = document.getElementById("screen-test");
+      if (typeof pickNextWord === "function" && scr && scr.classList.contains("active")) pickNextWord();
     };
     window.setDictScope(state.dictScope || "all");
 
