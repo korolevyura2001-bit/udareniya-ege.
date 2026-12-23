@@ -1546,10 +1546,11 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
         bA.style.color = !isF ? "#fff" : "var(--text)";
         bA.style.borderColor = !isF ? "#3B82F6" : "var(--border)";
       }
+      if (typeof updateHeader === "function") updateHeader();
       if (typeof renderDict === "function") renderDict();
       if (typeof pickNextWord === "function" && document.getElementById("tab-test")?.classList.contains("active")) pickNextWord();
     };
-    setTimeout(() => window.setDictScope(state.dictScope || "all"), 0);
+    window.setDictScope(state.dictScope || "all");
 
     let smartBlitzTimer = null;
     let blitzCfgCount = 15;
