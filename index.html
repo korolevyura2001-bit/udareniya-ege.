@@ -973,29 +973,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     items.forEach(w => c.appendChild(createWordRow(w)));
   };
 
-  function startMistakesMode() {
-    if (!state.mistakes.length) return;
-    const nav = document.getElementById("tab-test");
-    if (nav) switchTab("test", nav);
-    setTestMode("learn");
-    const banner = document.getElementById("fav-mode-banner");
-    if (banner) {
-      banner.style.display = "flex";
-      banner.innerHTML = `<span>🎯 Работа над ошибками (${state.mistakes.length})</span><button class="mode-exit" onclick="exitMistakesMode()">Выйти</button>`;
-    }
-    window.mistakesOnly = true;
-    pickNextWord();
-  }
-
-  window.exitMistakesMode = function() {
-    window.mistakesOnly = false;
-    const banner = document.getElementById("fav-mode-banner");
-    if (banner) {
-      banner.style.display = "none";
-      banner.innerHTML = `<span>⭐ Мои слова (бесконечный повтор)</span><button class="mode-exit" onclick="exitFavMode()">Выйти</button>`;
-    }
-    pickNextWord();
-  };
+  // Встроенные startMistakesMode и exitMistakesMode работают внутри Словаря
   window.setTestMode = function(m) {
     const bL = document.getElementById("tm-learn"), bE = document.getElementById("tm-ege4");
     const qA = document.getElementById("quiz-area"), dA = document.getElementById("done-area"), eA = document.getElementById("ege4-area");
