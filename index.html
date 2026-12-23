@@ -386,8 +386,14 @@ let inlineMode = null;
       </div>`;
       return;
     }
-    const candidates = pool.length > 1 && inlineWord ? pool.filter(w => w.key !== inlineWord.key) : pool;
-    inlineWord = candidates[Math.floor(Math.random() * candidates.length)];
+    window.inlineRecent = window.inlineRecent || [];
+    const maxRecent = Math.min(10, Math.max(0, pool.length - 1));
+    let candidates = maxRecent > 0 ? pool.filter(w => !window.inlineRecent.includes(w.key)) : pool;
+    if (!candidates.length) candidates = pool.length > 1 && inlineWord ? pool.filter(w => w.key !== inlineWord.key) : pool;
+    inlineWord = typeof pickWeightedBatch === "function"
+      ? pickWeightedBatch(candidates, 1, false)[0]
+      : candidates[Math.floor(Math.random() * candidates.length)];
+    window.inlineRecent = [inlineWord.key, ...window.inlineRecent.filter(k => k !== inlineWord.key)].slice(0, maxRecent);
     inlineLocked = false;
     const opts = [...inlineWord.options].sort(() => Math.random() - 0.5);
     const toggleHtml = isFav
@@ -415,6 +421,7 @@ let inlineMode = null;
         const chosen = btn.dataset.raw;
         const ok = chosen === inlineWord.correct;
         const hintEl = document.getElementById("inl-hint");
+        if (typeof updateWordWeight === "function") updateWordWeight(inlineWord.key, ok);
         if (ok) {
           btn.classList.add("correct");
           playTone(true);
@@ -433,6 +440,10 @@ let inlineMode = null;
         } else {
           btn.classList.add("wrong");
           playTone(false);
+          if (isFav) {
+            state.mistakes = [inlineWord.key, ...(state.mistakes || []).filter(k => k !== inlineWord.key)];
+            saveState();
+          }
           box.querySelectorAll(".inl-opt").forEach(b => { if (b.dataset.raw === inlineWord.correct) b.classList.add("correct"); });
           if (hintEl) hintEl.textContent = `Неверно. Правильно: ${inlineWord.correct}`;
         }
