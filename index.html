@@ -913,7 +913,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
     const mBar = document.createElement("div");
     mBar.id = "mistakes-bar";
     mBar.style.cssText = "display:none;gap:8px;margin-bottom:12px;";
-    mBar.innerHTML = `<button id="start-m-btn" class="primary-btn" style="flex:1;padding:10px;font-size:13px;margin:0;">🎯 Отработать ошибки</button><button id="clear-m-btn" style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-weight:700;font-size:12px;cursor:pointer;">Очистить</button>`;
+    mBar.innerHTML = `<button id="start-m-btn" class="primary-btn" style="flex:1;padding:10px;font-size:13px;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Отработать ошибки</span></button><button id="clear-m-btn" style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-weight:700;font-size:12px;cursor:pointer;">Очистить</button>`;
     dictList.parentNode.insertBefore(mBar, dictList);
     document.getElementById("start-m-btn").onclick = startMistakesMode;
     document.getElementById("clear-m-btn").onclick = () => { state.mistakes = []; saveState(); renderDict(); showMsg("Список ошибок очищен"); };
