@@ -760,7 +760,8 @@ function renderDict() {
   const rawQ = document.getElementById("dict-search").value.trim().toLowerCase(), c = document.getElementById("dict-list");
   const qNorm = rawQ.replace(/ё/g, "е"), strictYo = rawQ.includes("ё");
   c.innerHTML = "";
-  const items = WORDS.filter(w => {
+  const basePool = rawQ.length > 0 ? ALL_WORDS : WORDS;
+    const items = basePool.filter(w => {
     if (strictYo ? !w.lower.includes(rawQ) : !w.lower.replace(/ё/g, "е").includes(qNorm)) return false;
     const isLearned = getWordState(w.key).streak >= (window.getWordTarget ? window.getWordTarget(w.key) : state.target);
     if (dictFilter === "done") return isLearned;
