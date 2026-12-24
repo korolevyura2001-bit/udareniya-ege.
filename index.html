@@ -2380,31 +2380,74 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
       return false;
     }
 
+    function applyLiveMaintenance() {
+      const qa = document.getElementById("quiz-area");
+      const cur = (typeof currentTestMode !== "undefined" ? currentTestMode : (typeof testMode !== "undefined" ? testMode : "learn"));
+      const blocked = !state.isDevMode && appConfig.maint && appConfig.maint[cur];
+      let ov = document.getElementById("live-maint-overlay");
+      if (blocked && qa) {
+        if (!ov) {
+          ov = document.createElement("div");
+          ov.id = "live-maint-overlay";
+          ov.style.cssText = "background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:24px 16px;text-align:center;margin:12px 0;";
+          ov.innerHTML = '<div style="font-size:32px;margin-bottom:8px;">🛠️</div><div style="font-size:16px;font-weight:800;margin-bottom:6px;">Технический перерыв</div><div style="font-size:13px;color:var(--muted);line-height:1.45;">Этот режим временно закрыт на обновление. Выберите другой режим вверху или зайдите чуть позже!</div>';
+          qa.parentNode.insertBefore(ov, qa);
+        }
+        qa.style.display = "none";
+        const opt = document.getElementById("options-list");
+        if (opt) opt.style.display = "none";
+      } else {
+        if (ov) ov.remove();
+        if (qa) qa.style.display = "";
+        const opt = document.getElementById("options-list");
+        if (opt) opt.style.display = "";
+      }
+    }
+
+    ["setTestMode", "switchTestTab", "selectTestMode"].forEach(fnName => {
+      if (typeof window[fnName] === "function") {
+        const origFn = window[fnName];
+        window[fnName] = function(m) {
+          if (checkMaintBlock(m)) return;
+          const r = origFn.apply(this, arguments);
+          applyLiveMaintenance();
+          return r;
+        };
+      }
+    });
     if (typeof setTestMode === "function") {
       const origSetTestMode = setTestMode;
       setTestMode = function(m) {
         if (checkMaintBlock(m)) return;
-        return origSetTestMode.apply(this, arguments);
+        const r = origSetTestMode.apply(this, arguments);
+        applyLiveMaintenance();
+        return r;
       };
     }
 
-    let hasUnreadSupport = false;
+    let unreadSupportCount = 0;
     function updateSupportBadge() {
       const tabBtn = document.getElementById("tab-support");
       const openBtn = document.getElementById("open-support-faq-btn");
       if (tabBtn) {
         let dot = tabBtn.querySelector(".sup-unread-dot");
-        if (hasUnreadSupport && !dot) {
-          dot = document.createElement("span");
-          dot.className = "sup-unread-dot";
-          dot.style.cssText = "position:absolute;top:6px;right:24%;width:8px;height:8px;border-radius:50%;background:#EF4444;";
-          tabBtn.style.position = "relative";
-          tabBtn.appendChild(dot);
-        } else if (!hasUnreadSupport && dot) dot.remove();
+        if (unreadSupportCount > 0) {
+          if (!dot) {
+            dot = document.createElement("span");
+            dot.className = "sup-unread-dot";
+            dot.style.cssText = "position:absolute;top:4px;right:20%;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#F97316;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.25);";
+            tabBtn.style.position = "relative";
+            tabBtn.appendChild(dot);
+          }
+          dot.textContent = unreadSupportCount > 9 ? "9+" : String(unreadSupportCount);
+        } else if (dot) dot.remove();
       }
       if (openBtn) {
         const b = openBtn.querySelector(".sup-btn-badge");
-        if (b) b.style.display = hasUnreadSupport ? "inline-block" : "none";
+        if (b) {
+          b.style.display = unreadSupportCount > 0 ? "inline-flex" : "none";
+          b.textContent = String(unreadSupportCount);
+        }
       }
     }
 
@@ -2417,7 +2460,7 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
       btn.type = "button";
       btn.className = "primary-btn";
       btn.style.cssText = "width:100%;margin:10px 0 14px;background:var(--card);color:var(--text);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:none;";
-      btn.innerHTML = '<span>💬 Поддержка и частые вопросы (FAQ)</span><span class="sup-btn-badge" style="display:none;background:#EF4444;color:#fff;font-size:10px;padding:2px 7px;border-radius:99px;font-weight:800;">Новый ответ</span>';
+      btn.innerHTML = '<span>💬 Поддержка и частые вопросы (FAQ)</span><span class="sup-btn-badge" style="display:none;background:#F97316;color:#fff;font-size:11px;min-width:19px;height:19px;padding:0 6px;border-radius:99px;font-weight:800;align-items:center;justify-content:center;">1</span>';
       btn.onclick = () => { if (typeof openSupportFaqModal === "function") openSupportFaqModal(); };
       if (firstCard && firstCard.nextSibling) scr.insertBefore(btn, firstCard.nextSibling);
       else scr.prepend(btn);
