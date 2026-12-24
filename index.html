@@ -2425,13 +2425,18 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
     injectSupportEntryBtn();
 
     // === ЧАСТЬ 2А: FAQ И ОТКРЫТИЕ ОКНА ПОДДЕРЖКИ ===
+    if (!state.uid || state.uid === "undefined") {
+      state.uid = "u_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      saveState();
+    }
+
     const FAQ_ITEMS = [
       ["Как перенести прогресс на другой телефон?", "Откройте Настройки (шестерёнка вверху) → «Облачное сохранение», введите свой e-mail и 4-значный PIN-код и нажмите «Сохранить в облако». На новом устройстве введите те же данные и нажмите «Загрузить»."],
-      ["В чём разница между «Только ФИПИ» и «Весь словарь»?", "В Настройках и перед запуском Блица можно выбрать официальный орфоэпический словник ФИПИ или расширенный словарь повышенной сложности. В поиске Словаря всегда ищутся все слова из обеих баз."],
+      ["В чём разница между «Только ФИПИ» и «Весь словарь»?", "Разница в том, что «Только ФИПИ» содержит 245 слов строго из официального орфоэпического словника ФИПИ, которые гарантированно встречаются на экзамене, а «Весь словарь» включает ещё 300+ сложных слов повышенного уровня для углублённой тренировки."],
       ["Почему в вариантах ответа не показана буква «Ё»?", "На реальном экзамене буква «Ё» часто заменяется на «Е», чтобы ударение нельзя было угадать визуально. Тренажёр специально готовит к формату бланка ЕГЭ."],
       ["Как работает умный подбор слов и цель повторений?", "Слова, в которых вы ошибаетесь, выпадают чаще. Когда вы отвечаете верно нужное количество раз подряд (по умолчанию 4), слово помечается как выученное и уходит из основного теста, оставаясь в Словаре."],
       ["Сколько правильных ответов бывает в «Задании 4 ЕГЭ»?", "Как и на настоящем экзамене, в одном задании № 4 может быть от 2 до 4 правильных вариантов ответа."],
-      ["Зачем нужны «Заморозка» и ударный режим?", "Решайте минимум 5 слов в день, чтобы растить серию. Если пропустите день, купленная заморозка автоматически спасёт серию. Особая 4-я заморозка от разработчика хранится сверх лимита и тратится самой последней."],
+      ["Зачем нужны «Заморозка» и ударный режим?", "Ударный режим считает количество дней подряд, когда вы решаете минимум 5 слов, помогая заниматься регулярно. «Заморозка» — это страховка: если вы пропустите день, она автоматически спишется и сохранит вашу серию от обнуления."],
       ["Работает ли приложение без интернета?", "Да, «Учить слова», «Задание 4 ЕГЭ», «Блиц» и «Словарь» полностью работают офлайн. Интернет нужен только для облачного сохранения, таблицы лидеров и чата поддержки."]
     ];
 
@@ -2441,12 +2446,12 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
       updateSupportBadge();
       const m = document.createElement("div");
       m.className = "modal-bg open";
-      m.style.zIndex = "9998";
+      m.style.cssText = "z-index:9998;padding:0;align-items:stretch;";
       const notifGranted = ("Notification" in window) && Notification.permission === "granted" && state.notifySupport !== false;
 
       const card = document.createElement("div");
       card.className = "modal-card";
-      card.style.cssText = "max-height:88dvh;overflow-y:auto;text-align:left;padding:16px;";
+      card.style.cssText = "width:100vw;max-width:none;height:100dvh;max-height:100dvh;border-radius:0;overflow-y:auto;text-align:left;padding:16px 16px 28px;box-sizing:border-box;";
 
       const head = document.createElement("div");
       head.style.cssText = "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;";
@@ -2553,20 +2558,24 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
           return;
         }
         if (!("Notification" in window)) { paintToggle(false, "Уведомления не поддерживаются на этом устройстве"); return; }
-        if (Notification.permission === "denied") {
-          state.notifySupport = false; saveState();
-          paintToggle(false, "Доступ к уведомлениям запрещён. Разрешите их в настройках приложения или устройства");
-          return;
-        }
         const res = await Notification.requestPermission();
         if (res === "granted") {
           state.notifySupport = true; saveState();
           paintToggle(true, "Уведомления включены");
         } else {
           state.notifySupport = false; saveState();
-          paintToggle(false, "Доступ к уведомлениям запрещён. Разрешите их в настройках приложения или устройства");
+          paintToggle(false, "Система заблокировала повторный запрос. Включите уведомления в настройках приложения («Ударения ЕГЭ» → Уведомления) и нажмите сюда снова");
         }
       };
+
+      if (typeof switchTestTab === "function" && !window._maintHooked) {
+        window._maintHooked = true;
+        const origSwitchTestTab = switchTestTab;
+        switchTestTab = function(mode, btn) {
+          if (checkMaintBlock(mode)) return;
+          return origSwitchTestTab.apply(this, arguments);
+        };
+      }
 
       const renderUserChat = async () => {
         if (typeof FIREBASE_DB_URL === "undefined" || !FIREBASE_DB_URL) return;
