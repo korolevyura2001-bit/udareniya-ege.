@@ -13,7 +13,7 @@
   body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; transition: background 0.2s, color 0.2s; -webkit-user-select: none; user-select: none; }
     input, textarea { -webkit-user-select: text; user-select: text; }
     #streak-badge { cursor: pointer; position: relative; }
-    #streak-badge::after { content: "▾"; font-size: 9px; opacity: 0.65; margin-left: 1px; }
+    
   .topbar { background: var(--card); padding: 9px 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 4px; }
     .progress-wrap { flex: 1; min-width: 68px; margin-right: 2px; }
     .progress-labels { display: flex; justify-content: space-between; align-items: center; gap: 2px; font-size: 10px; font-weight: 600; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
@@ -239,7 +239,7 @@ let state = JSON.parse(localStorage.getItem("orthoepy_ege_v6")) || {
   uid: "u_" + Math.random().toString(36).slice(2, 10),
   nick: "Ученик #" + Math.floor(1000 + Math.random() * 9000),
   hearts: 0, lastAdTs: 0,
-  dailyStreak: 0, lastStreakDate: "", todaySolved: 0, todayDate: "", freezes: 0, isTop3: false
+  freezes: 1, bonusFreezes: 0, isNewUserGift: true, isTop3: false
 };
 if (!state.target) state.target = 4;
 if (!state.uid) state.uid = "u_" + Math.random().toString(36).slice(2, 10);
@@ -267,17 +267,23 @@ function checkDailyStreak() {
       if (state.isTop3 && state.hearts > 0) {
         state.lastStreakDate = yesterday;
         state.streakFrozenDate = today;
-      } else if (state.freezes >= missedDays) {
-        state.freezes -= missedDays;
+      } else if ((state.freezes || 0) + (state.bonusFreezes || 0) >= missedDays) {
+        let need = missedDays;
+        const usedReg = Math.min(state.freezes || 0, need);
+        state.freezes = (state.freezes || 0) - usedReg;
+        need -= usedReg;
+        const usedBonus = Math.min(state.bonusFreezes || 0, need);
+        state.bonusFreezes = (state.bonusFreezes || 0) - usedBonus;
         state.lastStreakDate = yesterday;
         state.streakFrozenDate = today;
         if (state.probationDaysLeft > 0) {
           state.probationDaysLeft = Math.max(0, state.probationDaysLeft - missedDays);
         }
         const wordDays = missedDays === 1 ? "день" : (missedDays < 5 ? "дня" : "дней");
-        setTimeout(() => showMsg(`❄️ Пропущено: ${missedDays} ${wordDays}. Списано заморозок: ${missedDays} (осталось ${state.freezes}). Серия ${state.dailyStreak} дн. спасена!`), 500);
+        const bonusNote = usedBonus > 0 ? " + особая запасная заморозка" : "";
+        setTimeout(() => showMsg(`❄️ Пропущено: ${missedDays} ${wordDays}. Списано заморозок: ${usedReg}${bonusNote}. Серия ${state.dailyStreak} дн. спасена!`), 500);
       } else {
-        const hadFreezes = state.freezes || 0;
+        const hadFreezes = (state.freezes || 0) + (state.bonusFreezes || 0);
         if (!state.probationDaysLeft && state.dailyStreak > 0) {
           state.lostStreak = state.dailyStreak;
         } else {
@@ -285,6 +291,7 @@ function checkDailyStreak() {
         }
         state.probationDaysLeft = 0;
         state.freezes = 0;
+        state.bonusFreezes = 0;
         state.dailyStreak = 0;
         state.streakFrozenDate = "";
         setTimeout(() => showMsg(`💔 Пропущено дней: ${missedDays}${hadFreezes ? `, заморозок (${hadFreezes}) не хватило на все дни` : ""}. Ударный режим обнулился.`), 500);
@@ -2301,7 +2308,170 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
     }
   }
   upgradeRemainingEmojis();
-})();
+
+    // === ЧАСТЬ 1: ПОДАРКИ, ОСОБАЯ 4-Я ЗАМОРОЗКА, ТЕХПЕРЕРЫВ И КНОПКА ПОДДЕРЖКИ ===
+    const DEV_SECRET = "147258Kd.";
+    let appConfig = JSON.parse(localStorage.getItem("orthoepy_cfg_v1") || "null") || {
+      maint: { learn: false, ege4: false, blitz: false, duel: false, ege5: false },
+      ege5Access: "dev",
+      banner: ""
+    };
+    function saveLocalCfg() { localStorage.setItem("orthoepy_cfg_v1", JSON.stringify(appConfig)); }
+
+    function showGiftOkModal(title, text) {
+      const m = document.createElement("div");
+      m.className = "modal-bg open";
+      m.style.zIndex = "9999";
+      const card = document.createElement("div");
+      card.className = "modal-card";
+      card.style.textAlign = "center";
+      card.innerHTML = '<div style="font-size:34px;margin-bottom:8px;">❄️</div><h3 style="margin-bottom:8px;"></h3><p style="font-size:13.5px;color:var(--muted);line-height:1.45;margin-bottom:16px;"></p><button type="button" class="primary-btn" style="width:100%;margin:0;">ОК</button>';
+      card.querySelector("h3").textContent = title;
+      card.querySelector("p").innerHTML = text;
+      card.querySelector("button").onclick = () => m.remove();
+      m.appendChild(card);
+      document.body.appendChild(m);
+    }
+
+    if (state.isNewUserGift) {
+      state.isNewUserGift = false;
+      saveState();
+      setTimeout(() => {
+        showGiftOkModal(
+          "Приветственный подарок!",
+          "Мы подарили вам <b>1 Заморозку ❄️</b> — она автоматически спасёт вашу ежедневную серию, если вы пропустите день подготовки. Нажмите на огонёк вверху экрана, чтобы управлять серией."
+        );
+      }, 650);
+    }
+
+    const origOpenStreakModal = openStreakModal;
+    openStreakModal = function() {
+      origOpenStreakModal.apply(this, arguments);
+      const card = document.querySelector(".modal-bg.open .modal-card");
+      if (card && (state.bonusFreezes || 0) > 0) {
+        const badge = document.createElement("div");
+        badge.style.cssText = "background:rgba(56,189,248,.14);color:#0284C7;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:10px;";
+        badge.innerHTML = "❄️ Особая запасная заморозка от разработчика: <b>" + state.bonusFreezes + "</b> (сверх лимита, тратится последней)";
+        const pEl = card.querySelector("p");
+        if (pEl && pEl.nextSibling) card.insertBefore(badge, pEl.nextSibling);
+      }
+    };
+
+    function applyGlobalBanner() {
+      let bEl = document.getElementById("global-dev-banner");
+      const txt = (appConfig.banner || "").trim();
+      if (!txt) { if (bEl) bEl.remove(); return; }
+      if (!bEl) {
+        bEl = document.createElement("div");
+        bEl.id = "global-dev-banner";
+        bEl.style.cssText = "background:linear-gradient(90deg,#2563EB,#3B82F6);color:#fff;font-size:12px;font-weight:700;padding:6px 12px;text-align:center;";
+        const topbar = document.querySelector(".topbar");
+        if (topbar && topbar.parentNode) topbar.parentNode.insertBefore(bEl, topbar.nextSibling);
+      }
+      bEl.textContent = txt;
+    }
+
+    function checkMaintBlock(modeKey) {
+      if (state.isDevMode) return false;
+      if (appConfig.maint && appConfig.maint[modeKey]) {
+        showMsg("🛠️ В этом разделе сейчас технический перерыв. Скоро вернёмся!");
+        return true;
+      }
+      return false;
+    }
+
+    if (typeof setTestMode === "function") {
+      const origSetTestMode = setTestMode;
+      setTestMode = function(m) {
+        if (checkMaintBlock(m)) return;
+        return origSetTestMode.apply(this, arguments);
+      };
+    }
+
+    let hasUnreadSupport = false;
+    function updateSupportBadge() {
+      const tabBtn = document.getElementById("tab-support");
+      const openBtn = document.getElementById("open-support-faq-btn");
+      if (tabBtn) {
+        let dot = tabBtn.querySelector(".sup-unread-dot");
+        if (hasUnreadSupport && !dot) {
+          dot = document.createElement("span");
+          dot.className = "sup-unread-dot";
+          dot.style.cssText = "position:absolute;top:6px;right:24%;width:8px;height:8px;border-radius:50%;background:#EF4444;";
+          tabBtn.style.position = "relative";
+          tabBtn.appendChild(dot);
+        } else if (!hasUnreadSupport && dot) dot.remove();
+      }
+      if (openBtn) {
+        const b = openBtn.querySelector(".sup-btn-badge");
+        if (b) b.style.display = hasUnreadSupport ? "inline-block" : "none";
+      }
+    }
+
+    function injectSupportEntryBtn() {
+      const scr = document.getElementById("screen-support");
+      if (!scr || document.getElementById("open-support-faq-btn")) return;
+      const firstCard = scr.querySelector(".word-card, .card, div");
+      const btn = document.createElement("button");
+      btn.id = "open-support-faq-btn";
+      btn.type = "button";
+      btn.className = "primary-btn";
+      btn.style.cssText = "width:100%;margin:10px 0 14px;background:var(--card);color:var(--text);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:none;";
+      btn.innerHTML = '<span>💬 Поддержка и частые вопросы (FAQ)</span><span class="sup-btn-badge" style="display:none;background:#EF4444;color:#fff;font-size:10px;padding:2px 7px;border-radius:99px;font-weight:800;">Новый ответ</span>';
+      btn.onclick = () => { if (typeof openSupportFaqModal === "function") openSupportFaqModal(); };
+      if (firstCard && firstCard.nextSibling) scr.insertBefore(btn, firstCard.nextSibling);
+      else scr.prepend(btn);
+    }
+    injectSupportEntryBtn();
+
+    // === ЧАСТЬ 2А: FAQ И ОТКРЫТИЕ ОКНА ПОДДЕРЖКИ ===
+    const FAQ_ITEMS = [
+      ["Как перенести прогресс на другой телефон?", "Откройте Настройки (шестерёнка вверху) → «Облачное сохранение», введите свой e-mail и 4-значный PIN-код и нажмите «Сохранить в облако». На новом устройстве введите те же данные и нажмите «Загрузить»."],
+      ["В чём разница между «Только ФИПИ» и «Весь словарь»?", "В Настройках и перед запуском Блица можно выбрать официальный орфоэпический словник ФИПИ или расширенный словарь повышенной сложности. В поиске Словаря всегда ищутся все слова из обеих баз."],
+      ["Почему в вариантах ответа не показана буква «Ё»?", "На реальном экзамене буква «Ё» часто заменяется на «Е», чтобы ударение нельзя было угадать визуально. Тренажёр специально готовит к формату бланка ЕГЭ."],
+      ["Как работает умный подбор слов и цель повторений?", "Слова, в которых вы ошибаетесь, выпадают чаще. Когда вы отвечаете верно нужное количество раз подряд (по умолчанию 4), слово помечается как выученное и уходит из основного теста, оставаясь в Словаре."],
+      ["Сколько правильных ответов бывает в «Задании 4 ЕГЭ»?", "Как и на настоящем экзамене, в одном задании № 4 может быть от 2 до 4 правильных вариантов ответа."],
+      ["Зачем нужны «Заморозка» и ударный режим?", "Решайте минимум 5 слов в день, чтобы растить серию. Если пропустите день, купленная заморозка автоматически спасёт серию. Особая 4-я заморозка от разработчика хранится сверх лимита и тратится самой последней."],
+      ["Работает ли приложение без интернета?", "Да, «Учить слова», «Задание 4 ЕГЭ», «Блиц» и «Словарь» полностью работают офлайн. Интернет нужен только для облачного сохранения, таблицы лидеров и чата поддержки."]
+    ];
+
+    let selectedSupportCat = "Вопрос";
+    async function openSupportFaqModal() {
+      hasUnreadSupport = false;
+      updateSupportBadge();
+      const m = document.createElement("div");
+      m.className = "modal-bg open";
+      m.style.zIndex = "9998";
+      const notifGranted = ("Notification" in window) && Notification.permission === "granted" && state.notifySupport !== false;
+
+      const card = document.createElement("div");
+      card.className = "modal-card";
+      card.style.cssText = "max-height:88dvh;overflow-y:auto;text-align:left;padding:16px;";
+
+      const head = document.createElement("div");
+      head.style.cssText = "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;";
+      const hTitle = document.createElement("h3");
+      hTitle.style.cssText = "margin:0;font-size:18px;";
+      hTitle.textContent = "Поддержка и FAQ";
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.textContent = "✕";
+      closeBtn.style.cssText = "background:var(--bg);border:1px solid var(--border);color:var(--text);width:32px;height:32px;border-radius:10px;font-weight:800;cursor:pointer;";
+      closeBtn.onclick = () => m.remove();
+      head.append(hTitle, closeBtn);
+
+      const chatLbl = document.createElement("div");
+      chatLbl.style.cssText = "font-size:13px;font-weight:800;margin-bottom:6px;";
+      chatLbl.textContent = "Чат с разработчиком";
+
+      const chatBox = document.createElement("div");
+      chatBox.id = "sup-chat-box";
+      chatBox.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px;height:185px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:8px;";
+      chatBox.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;margin:auto;">Загрузка переписки...</div>';
+
+      // BLOCK_2B_HERE
+    }
+  })();
 </script>
 </body>
 </html>
