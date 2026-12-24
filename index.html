@@ -2749,8 +2749,137 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
       banBtn.onclick = () => { appConfig.banner = banInp.value.trim(); syncCfgToCloud(); };
       banRow.append(banInp, banBtn);
 
-      // BLOCK_2G2_HERE
+      // === ЧАСТЬ 2Г-2: ОБРАЩЕНИЯ ПОЛЬЗОВАТЕЛЕЙ, ПОДАРОК +❄️4 И ФОНОВАЯ СИНХРОНИЗАЦИЯ ===
+      const tLbl = document.createElement("div");
+      tLbl.style.cssText = "font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;";
+      tLbl.textContent = "ОБРАЩЕНИЯ ПОЛЬЗОВАТЕЛЕЙ";
+      const tBox = document.createElement("div");
+      tBox.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-bottom:14px;";
+      tBox.innerHTML = '<div style="font-size:12px;color:var(--muted);">Загрузка обращений...</div>';
+
+      const outBtn = document.createElement("button");
+      outBtn.type = "button"; outBtn.className = "primary-btn";
+      outBtn.textContent = "Выйти из режима разработчика";
+      outBtn.style.cssText = "width:100%;background:var(--border);color:var(--text);font-size:12px;";
+      outBtn.onclick = () => { state.isDevMode = false; saveState(); m.remove(); showMsg("Вы вышли из режима разработчика"); };
+
+      card.append(head, mLbl, mList, e5Lbl, e5Row, banLbl, banRow, tLbl, tBox, outBtn);
+      m.appendChild(card);
+      document.body.appendChild(m);
+
+      const loadTickets = async () => {
+        if (typeof FIREBASE_DB_URL === "undefined" || !FIREBASE_DB_URL) return;
+        try {
+          const r = await fetch(FIREBASE_DB_URL + "/support.json");
+          const all = await r.json();
+          const entries = all ? Object.entries(all).sort((a, b) => ((b[1].meta && b[1].meta.updatedAt) || 0) - ((a[1].meta && a[1].meta.updatedAt) || 0)) : [];
+          tBox.innerHTML = "";
+          if (!entries.length) { tBox.innerHTML = '<div style="font-size:12px;color:var(--muted);">Обращений пока нет.</div>'; return; }
+          entries.forEach(pair => {
+            const uid = pair[0], thread = pair[1] || {};
+            const meta = thread.meta || {};
+            const msgs = thread.messages ? Object.values(thread.messages).sort((a, b) => (a.ts || 0) - (b.ts || 0)) : [];
+            const item = document.createElement("div");
+            item.style.cssText = "background:var(--bg);border:1px solid " + (meta.unreadByDev ? "#3B82F6" : "var(--border)") + ";border-radius:12px;padding:10px;";
+            const top = document.createElement("div");
+            top.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;";
+            const nEl = document.createElement("span");
+            nEl.style.cssText = "font-size:12px;font-weight:800;";
+            nEl.textContent = meta.nick || uid;
+            const cEl = document.createElement("span");
+            cEl.style.cssText = "font-size:10.5px;padding:2px 6px;border-radius:6px;background:rgba(59,130,246,.12);color:#3B82F6;font-weight:700;";
+            cEl.textContent = meta.lastCat || "Вопрос";
+            top.append(nEl, cEl);
+            item.appendChild(top);
+
+            msgs.slice(-3).forEach(x => {
+              const line = document.createElement("div");
+              line.style.cssText = "font-size:11.5px;margin-top:3px;";
+              const b = document.createElement("b");
+              b.textContent = (x.from === "dev" ? "Вы" : (x.cat || "Ученик")) + ": ";
+              line.append(b, document.createTextNode(x.text || ""));
+              item.appendChild(line);
+            });
+
+            const repRow = document.createElement("div");
+            repRow.style.cssText = "display:flex;gap:5px;margin-top:8px;";
+            const repInp = document.createElement("input");
+            repInp.type = "text"; repInp.placeholder = "Ответить...";
+            repInp.style.cssText = "flex:1;padding:7px 9px;border-radius:9px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;";
+            const repBtn = document.createElement("button");
+            repBtn.type = "button"; repBtn.textContent = "➤";
+            repBtn.style.cssText = "padding:0 10px;border-radius:9px;border:none;background:#3B82F6;color:#fff;font-weight:700;font-size:12px;";
+            repBtn.onclick = async () => {
+              const txt = (repInp.value || "").trim();
+              if (!txt) return;
+              repInp.value = "";
+              const ts = Date.now();
+              await fetch(FIREBASE_DB_URL + "/support/" + uid + "/messages.json", {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: "dev", text: txt, ts: ts })
+              });
+              await fetch(FIREBASE_DB_URL + "/support/" + uid + "/meta.json", {
+                method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unreadByDev: false, lastReplyTs: ts, lastReplyText: txt })
+              });
+              showMsg("Ответ отправлен!");
+              loadTickets();
+            };
+
+            const giftBtn = document.createElement("button");
+            giftBtn.type = "button"; giftBtn.textContent = "+❄️4";
+            giftBtn.title = "Подарить особую 4-ю заморозку";
+            giftBtn.style.cssText = "padding:0 9px;border-radius:9px;border:none;background:#0284C7;color:#fff;font-weight:800;font-size:12px;";
+            giftBtn.onclick = async () => {
+              await fetch(FIREBASE_DB_URL + "/support/" + uid + "/gift.json", {
+                method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: Date.now(), type: "bonusFreeze" })
+              });
+              showMsg("❄️ Особая 4-я заморозка отправлена пользователю!");
+            };
+            repRow.append(repInp, repBtn, giftBtn);
+            item.appendChild(repRow);
+            tBox.appendChild(item);
+          });
+        } catch (e) { tBox.innerHTML = '<div style="font-size:12px;color:var(--muted);">Ошибка загрузки.</div>'; }
+      };
+      loadTickets();
     }
+
+    async function syncCloudMeta() {
+      if (typeof FIREBASE_DB_URL === "undefined" || !FIREBASE_DB_URL) return;
+      try {
+        const res = await Promise.all([
+          fetch(FIREBASE_DB_URL + "/config.json"),
+          fetch(FIREBASE_DB_URL + "/support/" + state.uid + ".json")
+        ]);
+        const cfg = await res[0].json();
+        if (cfg && typeof cfg === "object") {
+          appConfig = { ...appConfig, ...cfg, maint: { ...(appConfig.maint || {}), ...(cfg.maint || {}) } };
+          saveLocalCfg();
+          applyGlobalBanner();
+        }
+        const sup = await res[1].json();
+        if (sup && sup.meta && sup.meta.lastReplyTs && sup.meta.lastReplyTs > (state.lastSeenReplyTs || 0)) {
+          hasUnreadSupport = true;
+          updateSupportBadge();
+          if (state.notifySupport && ("Notification" in window) && Notification.permission === "granted" && state.lastNotifiedTs !== sup.meta.lastReplyTs) {
+            state.lastNotifiedTs = sup.meta.lastReplyTs; saveState();
+            new Notification("Ответ от разработчика (Ударения ЕГЭ)", { body: sup.meta.lastReplyText || "Пришёл новый ответ в чате поддержки" });
+          }
+        }
+        if (sup && sup.gift && sup.gift.id && sup.gift.id !== state.lastClaimedGiftId) {
+          state.lastClaimedGiftId = sup.gift.id;
+          state.bonusFreezes = (state.bonusFreezes || 0) + 1;
+          saveState();
+          if (typeof updateHeader === "function") updateHeader();
+          showGiftOkModal(
+            "Спасибо за помощь проекту!",
+            "Разработчик поблагодарил вас за обратную связь и подарил <b>Особую заморозку сверх лимита ❄️</b> — она сработает самой последней, если закончатся обычные заморозки."
+          );
+        }
+      } catch (e) {}
+    }
+    applyGlobalBanner();
+    setTimeout(syncCloudMeta, 1200);
+    setInterval(syncCloudMeta, 25000);
   })();
 </script>
 </body>
