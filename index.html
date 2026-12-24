@@ -2485,7 +2485,8 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
 
     let selectedSupportCat = "Вопрос";
     async function openSupportFaqModal() {
-      hasUnreadSupport = false;
+            unreadSupportCount = 0;
+
       updateSupportBadge();
       const m = document.createElement("div");
       m.className = "modal-bg open";
@@ -2907,10 +2908,13 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
           appConfig = { ...appConfig, ...cfg, maint: { ...(appConfig.maint || {}), ...(cfg.maint || {}) } };
           saveLocalCfg();
           applyGlobalBanner();
+          applyLiveMaintenance();
         }
         const sup = await res[1].json();
         if (sup && sup.meta && sup.meta.lastReplyTs && sup.meta.lastReplyTs > (state.lastSeenReplyTs || 0)) {
-          hasUnreadSupport = true;
+          const allMsgs = sup.messages ? Object.values(sup.messages) : [];
+          const unseen = allMsgs.filter(x => x && x.from === "dev" && (x.ts || 0) > (state.lastSeenReplyTs || 0)).length;
+          unreadSupportCount = Math.max(1, unseen);
           updateSupportBadge();
           if (state.notifySupport && ("Notification" in window) && Notification.permission === "granted" && state.lastNotifiedTs !== sup.meta.lastReplyTs) {
             state.lastNotifiedTs = sup.meta.lastReplyTs; saveState();
@@ -2929,8 +2933,21 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
         }
       } catch (e) {}
     }
+    const origOpenSupFaq = openSupportFaqModal;
+    openSupportFaqModal = function() {
+      unreadSupportCount = 0;
+      updateSupportBadge();
+      return origOpenSupFaq.apply(this, arguments);
+    };
+    const origSyncCfg = typeof saveLocalCfg === "function" ? saveLocalCfg : null;
+    if (origSyncCfg) {
+      saveLocalCfg = function() {
+        origSyncCfg.apply(this, arguments);
+        applyLiveMaintenance();
+      };
+    }
     applyGlobalBanner();
-    setTimeout(syncCloudMeta, 1200);
+    applyLiveMaintenance();
     setInterval(syncCloudMeta, 25000);
   })();
 </script>
