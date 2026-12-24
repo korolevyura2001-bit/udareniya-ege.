@@ -271,10 +271,19 @@ function checkDailyStreak() {
         state.freezes -= missedDays;
         state.lastStreakDate = yesterday;
         state.streakFrozenDate = today;
+        if (state.probationDaysLeft > 0) {
+          state.probationDaysLeft = Math.max(0, state.probationDaysLeft - missedDays);
+        }
         const wordDays = missedDays === 1 ? "день" : (missedDays < 5 ? "дня" : "дней");
         setTimeout(() => showMsg(`❄️ Пропущено: ${missedDays} ${wordDays}. Списано заморозок: ${missedDays} (осталось ${state.freezes}). Серия ${state.dailyStreak} дн. спасена!`), 500);
       } else {
         const hadFreezes = state.freezes || 0;
+        if (!state.probationDaysLeft && state.dailyStreak > 0) {
+          state.lostStreak = state.dailyStreak;
+        } else {
+          state.lostStreak = 0;
+        }
+        state.probationDaysLeft = 0;
         state.freezes = 0;
         state.dailyStreak = 0;
         state.streakFrozenDate = "";
@@ -282,7 +291,36 @@ function checkDailyStreak() {
       }
     }
     saveState();
-}
+  }
+  function advanceProbationDay() {
+    if (state.probationDaysLeft > 0) {
+      state.probationDaysLeft = Math.max(0, state.probationDaysLeft - 1);
+      if (state.probationDaysLeft === 0) {
+        setTimeout(() => showMsg("🎉 7 дней подтверждения пройдены! Ваша серия полностью закреплена."), 400);
+      }
+    }
+  }
+  function restoreStreakByAd() {
+    if (!state.lostStreak || state.dailyStreak > 0) return;
+    const runRestore = () => {
+      state.dailyStreak = state.lostStreak;
+      state.lostStreak = 0;
+      state.probationDaysLeft = 7;
+      state.lastStreakDate = state.todaySolved >= 5 ? getDayStr(0) : getDayStr(-1);
+      if (state.todaySolved >= 5) advanceProbationDay();
+      saveState();
+      if (typeof updateHeader === "function") updateHeader();
+      document.querySelectorAll(".modal-bg.open").forEach(m => m.remove());
+      openStreakModal();
+      showMsg(`🔥 Серия ${state.dailyStreak} дн. восстановлена! Подтвердите её за 7 дней.`);
+    };
+    if (typeof window.showRewardedAd === "function") {
+      window.showRewardedAd(runRestore);
+    } else {
+      showMsg("⏳ Просмотр рекламы...");
+      setTimeout(runRestore, 1200);
+    }
+  }
 
 
 function getWordState(key) { if (!state.progress[key]) state.progress[key] = { streak: 0, fav: false }; return state.progress[key]; }
@@ -958,11 +996,16 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   }
 
   const origHandle = handleAnswer;
-  handleAnswer = function(btn, chosen) {
-    const wKey = currentWord ? currentWord.key : null;
-    const isRight = currentWord && chosen === currentWord.correct;
-    origHandle.apply(this, arguments);
-    if (!wKey) return;
+    handleAnswer = function(btn, chosen) {
+      const wKey = currentWord ? currentWord.key : null;
+      const isRight = currentWord && chosen === currentWord.correct;
+      const wasGoalDone = (state.todaySolved || 0) >= 5;
+      origHandle.apply(this, arguments);
+      if (!wasGoalDone && (state.todaySolved || 0) >= 5) {
+        advanceProbationDay();
+        saveState();
+      }
+      if (!wKey) return;
     if (isRight) {
       state.mistakes = state.mistakes.filter(k => k !== wKey);
     } else {
