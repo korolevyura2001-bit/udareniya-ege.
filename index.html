@@ -2469,7 +2469,287 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
       chatBox.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px;height:185px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:8px;";
       chatBox.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;margin:auto;">Загрузка переписки...</div>';
 
-      // BLOCK_2B_HERE
+      // === ЧАСТЬ 2Б: КАТЕГОРИИ, ПОЛЕ ВВОДА, ТУМБЛЕР УВЕДОМЛЕНИЙ И ЧАТ ===
+      const catRow = document.createElement("div");
+      catRow.style.cssText = "display:flex;gap:6px;margin-bottom:8px;";
+      ["Вопрос", "Баг / ошибка", "Предложение"].forEach(cat => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = cat;
+        const paintCat = () => {
+          const on = selectedSupportCat === cat;
+          b.style.cssText = "flex:1;padding:6px 4px;border-radius:9px;border:1.5px solid " + (on ? "#3B82F6" : "var(--border)") + ";background:" + (on ? "#3B82F6" : "var(--bg)") + ";color:" + (on ? "#fff" : "var(--text)") + ";font-size:11.5px;font-weight:700;cursor:pointer;";
+        };
+        paintCat();
+        b.onclick = () => { selectedSupportCat = cat; catRow.querySelectorAll("button").forEach(x => x._paint()); };
+        b._paint = paintCat;
+        catRow.appendChild(b);
+      });
+
+      const sendRow = document.createElement("div");
+      sendRow.style.cssText = "display:flex;gap:6px;margin-bottom:12px;";
+      const msgInp = document.createElement("input");
+      msgInp.type = "text";
+      msgInp.placeholder = "Опишите ваш вопрос или идею...";
+      msgInp.style.cssText = "flex:1;padding:10px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;outline:none;";
+      const sendBtn = document.createElement("button");
+      sendBtn.type = "button";
+      sendBtn.className = "primary-btn";
+      sendBtn.textContent = "➤";
+      sendBtn.style.cssText = "width:auto;margin:0;padding:0 14px;font-size:14px;";
+      sendRow.append(msgInp, sendBtn);
+
+      const notifBox = document.createElement("div");
+      notifBox.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;";
+      const notifInfo = document.createElement("div");
+      const notifTitle = document.createElement("div");
+      notifTitle.style.cssText = "font-size:13px;font-weight:700;";
+      notifTitle.textContent = "Уведомления об ответах";
+      const notifHint = document.createElement("div");
+      notifHint.style.cssText = "font-size:11px;color:var(--muted);margin-top:2px;";
+      notifHint.textContent = notifGranted ? "Уведомления включены" : "Нажмите, чтобы получать уведомления об ответе";
+      notifInfo.append(notifTitle, notifHint);
+
+      const tBtn = document.createElement("button");
+      tBtn.type = "button";
+      tBtn.style.cssText = "width:46px;height:26px;border-radius:99px;border:none;background:" + (notifGranted ? "#3B82F6" : "var(--border)") + ";position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;";
+      const tKnob = document.createElement("span");
+      tKnob.style.cssText = "position:absolute;top:3px;left:" + (notifGranted ? "23px" : "3px") + ";width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25);";
+      tBtn.appendChild(tKnob);
+      notifBox.append(notifInfo, tBtn);
+
+      const faqLbl = document.createElement("div");
+      faqLbl.style.cssText = "font-size:13px;font-weight:800;margin-bottom:8px;";
+      faqLbl.textContent = "Частые вопросы (FAQ)";
+      const faqList = document.createElement("div");
+      FAQ_ITEMS.forEach(pair => {
+        const det = document.createElement("details");
+        det.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:9px 11px;margin-bottom:7px;";
+        const sum = document.createElement("summary");
+        sum.style.cssText = "font-size:12.5px;font-weight:700;cursor:pointer;list-style:none;";
+        sum.textContent = pair[0];
+        const ans = document.createElement("p");
+        ans.style.cssText = "font-size:12px;color:var(--muted);line-height:1.45;margin-top:6px;";
+        ans.textContent = pair[1];
+        det.append(sum, ans);
+        faqList.appendChild(det);
+      });
+
+      card.append(head, chatLbl, chatBox, catRow, sendRow, notifBox, faqLbl, faqList);
+      m.appendChild(card);
+      document.body.appendChild(m);
+
+      // === ЧАСТЬ 2В: ЛОГИКА ТУМБЛЕРА, ЧАТА И ВХОДА В ПАНЕЛЬ РАЗРАБОТЧИКА ===
+      const paintToggle = (on, hintText) => {
+        tBtn.style.background = on ? "#3B82F6" : "var(--border)";
+        tKnob.style.left = on ? "23px" : "3px";
+        if (hintText) notifHint.textContent = hintText;
+      };
+      tBtn.onclick = async () => {
+        const currentlyOn = ("Notification" in window) && Notification.permission === "granted" && state.notifySupport !== false;
+        if (currentlyOn) {
+          state.notifySupport = false; saveState();
+          paintToggle(false, "Уведомления отключены");
+          return;
+        }
+        if (!("Notification" in window)) { paintToggle(false, "Уведомления не поддерживаются на этом устройстве"); return; }
+        if (Notification.permission === "denied") {
+          state.notifySupport = false; saveState();
+          paintToggle(false, "Доступ к уведомлениям запрещён. Разрешите их в настройках приложения или устройства");
+          return;
+        }
+        const res = await Notification.requestPermission();
+        if (res === "granted") {
+          state.notifySupport = true; saveState();
+          paintToggle(true, "Уведомления включены");
+        } else {
+          state.notifySupport = false; saveState();
+          paintToggle(false, "Доступ к уведомлениям запрещён. Разрешите их в настройках приложения или устройства");
+        }
+      };
+
+      const renderUserChat = async () => {
+        if (typeof FIREBASE_DB_URL === "undefined" || !FIREBASE_DB_URL) return;
+        try {
+          const r = await fetch(FIREBASE_DB_URL + "/support/" + state.uid + ".json");
+          const data = await r.json();
+          const msgs = data && data.messages ? Object.values(data.messages).sort((a, b) => (a.ts || 0) - (b.ts || 0)) : [];
+          if (msgs.length) {
+            state.lastSeenReplyTs = Math.max(state.lastSeenReplyTs || 0, ...msgs.filter(x => x.from === "dev").map(x => x.ts || 0));
+            saveState();
+          }
+          chatBox.innerHTML = "";
+          if (!msgs.length) {
+            chatBox.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;margin:auto;">Напишите нам — мы ответим прямо сюда!</div>';
+            return;
+          }
+          msgs.forEach(msg => {
+            const isDev = msg.from === "dev";
+            const bubble = document.createElement("div");
+            bubble.style.cssText = "align-self:" + (isDev ? "flex-start" : "flex-end") + ";max-width:84%;background:" + (isDev ? "var(--card)" : "#3B82F6") + ";color:" + (isDev ? "var(--text)" : "#fff") + ";border:1px solid " + (isDev ? "var(--border)" : "#3B82F6") + ";padding:8px 10px;border-radius:12px;font-size:12.5px;line-height:1.4;";
+            const tag = document.createElement("div");
+            tag.style.cssText = "font-size:10px;opacity:0.75;font-weight:700;margin-bottom:2px;";
+            tag.textContent = isDev ? "Разработчик" : (msg.cat || "Вы");
+            const body = document.createElement("div");
+            body.textContent = msg.text || "";
+            bubble.append(tag, body);
+            chatBox.appendChild(bubble);
+          });
+          chatBox.scrollTop = chatBox.scrollHeight;
+        } catch (e) {
+          chatBox.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;margin:auto;">Не удалось загрузить чат. Проверьте интернет.</div>';
+        }
+      };
+      renderUserChat();
+
+      sendBtn.onclick = async () => {
+        const txt = (msgInp.value || "").trim();
+        if (!txt || typeof FIREBASE_DB_URL === "undefined" || !FIREBASE_DB_URL) return;
+        msgInp.value = "";
+        const ts = Date.now();
+        try {
+          await fetch(FIREBASE_DB_URL + "/support/" + state.uid + "/meta.json", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nick: state.nick, uid: state.uid, lastCat: selectedSupportCat, lastText: txt, updatedAt: ts, unreadByDev: true })
+          });
+          await fetch(FIREBASE_DB_URL + "/support/" + state.uid + "/messages.json", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ from: "user", cat: selectedSupportCat, text: txt, ts: ts })
+          });
+          renderUserChat();
+        } catch (e) { showMsg("Ошибка отправки. Проверьте интернет."); }
+      };
+    }
+
+    // === 5 БЫСТРЫХ НАЖАТИЙ НА "ПОМОЩЬ" -> ВХОД В ПАНЕЛЬ РАЗРАБОТЧИКА ===
+    let supTapCount = 0, supTapTimer = null;
+    const supNavBtn = document.getElementById("tab-support");
+    if (supNavBtn) {
+      supNavBtn.addEventListener("click", () => {
+        supTapCount++;
+        clearTimeout(supTapTimer);
+        supTapTimer = setTimeout(() => { supTapCount = 0; }, 2200);
+        if (supTapCount >= 5) {
+          supTapCount = 0;
+          if (state.isDevMode && typeof openDevPanelModal === "function") openDevPanelModal();
+          else openDevLoginModal();
+        }
+      });
+    }
+
+    function openDevLoginModal() {
+      const m = document.createElement("div");
+      m.className = "modal-bg open";
+      m.style.zIndex = "9999";
+      const card = document.createElement("div");
+      card.className = "modal-card";
+      card.style.textAlign = "center";
+      card.innerHTML = '<h3 style="margin-bottom:8px;">Доступ разработчика</h3><input type="password" placeholder="Введите код доступа" style="width:100%;padding:10px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;margin-bottom:12px;text-align:center;"><button type="button" class="primary-btn" style="width:100%;margin-bottom:8px;">Войти</button><button type="button" class="primary-btn" style="width:100%;background:var(--border);color:var(--text);">Отмена</button>';
+      const inp = card.querySelector("input");
+      const btns = card.querySelectorAll("button");
+      btns[0].onclick = () => {
+        if ((inp.value || "").trim() === DEV_SECRET) {
+          state.isDevMode = true; saveState(); m.remove();
+          if (typeof openDevPanelModal === "function") openDevPanelModal();
+        } else showMsg("Неверный код");
+      };
+      btns[1].onclick = () => m.remove();
+      m.appendChild(card);
+      document.body.appendChild(m);
+    }
+
+    // === ЧАСТЬ 2Г-1: ПАНЕЛЬ РАЗРАБОТЧИКА (НАСТРОЙКИ И БАННЕР) ===
+    async function openDevPanelModal() {
+      const m = document.createElement("div");
+      m.className = "modal-bg open";
+      m.style.zIndex = "9999";
+      const card = document.createElement("div");
+      card.className = "modal-card";
+      card.style.cssText = "max-height:90dvh;overflow-y:auto;text-align:left;padding:16px;";
+
+      const head = document.createElement("div");
+      head.style.cssText = "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;";
+      const hTitle = document.createElement("h3");
+      hTitle.style.cssText = "margin:0;font-size:17px;";
+      hTitle.textContent = "🛠️ Панель разработчика";
+      const xBtn = document.createElement("button");
+      xBtn.type = "button"; xBtn.textContent = "✕";
+      xBtn.style.cssText = "background:var(--bg);border:1px solid var(--border);color:var(--text);width:32px;height:32px;border-radius:10px;font-weight:800;cursor:pointer;";
+      xBtn.onclick = () => m.remove();
+      head.append(hTitle, xBtn);
+
+      const syncCfgToCloud = async () => {
+        saveLocalCfg();
+        applyGlobalBanner();
+        if (typeof FIREBASE_DB_URL !== "undefined" && FIREBASE_DB_URL) {
+          await fetch(FIREBASE_DB_URL + "/config.json", {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(appConfig)
+          }).catch(() => {});
+        }
+        showMsg("Настройки применены для всех!");
+      };
+
+      const mLbl = document.createElement("div");
+      mLbl.style.cssText = "font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;";
+      mLbl.textContent = "ТЕХНИЧЕСКИЙ ПЕРЕРЫВ";
+      const mList = document.createElement("div");
+      mList.style.cssText = "display:flex;flex-direction:column;gap:6px;margin-bottom:14px;";
+      [["learn", "Учить слова"], ["ege4", "Задание 4 ЕГЭ"], ["blitz", "Блиц"], ["duel", "Дуэли"], ["ege5", "Задание 5 ЕГЭ"]].forEach(pair => {
+        const k = pair[0], label = pair[1];
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;background:var(--bg);padding:8px 10px;border-radius:10px;border:1px solid var(--border);";
+        const sp = document.createElement("span");
+        sp.style.cssText = "font-size:12.5px;font-weight:700;";
+        sp.textContent = label;
+        const b = document.createElement("button");
+        b.type = "button";
+        const paintB = () => {
+          const off = !!(appConfig.maint && appConfig.maint[k]);
+          b.style.cssText = "padding:5px 10px;border-radius:8px;border:none;font-size:11.5px;font-weight:800;cursor:pointer;background:" + (off ? "#EF4444" : "#10B981") + ";color:#fff;";
+          b.textContent = off ? "Техперерыв" : "Работает";
+        };
+        paintB();
+        b.onclick = () => { appConfig.maint[k] = !appConfig.maint[k]; paintB(); syncCfgToCloud(); };
+        row.append(sp, b);
+        mList.appendChild(row);
+      });
+
+      const e5Lbl = document.createElement("div");
+      e5Lbl.style.cssText = "font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;";
+      e5Lbl.textContent = "ДОСТУП К «ЗАДАНИЮ 5 ЕГЭ»";
+      const e5Row = document.createElement("div");
+      e5Row.style.cssText = "display:flex;gap:6px;margin-bottom:14px;";
+      [["dev", "Только автор"], ["top3", "Топ-3 + автор"], ["all", "Для всех"]].forEach(pair => {
+        const v = pair[0], t = pair[1];
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = t;
+        const paintE5 = () => {
+          const on = appConfig.ege5Access === v;
+          b.style.cssText = "flex:1;padding:7px 4px;border-radius:9px;border:1.5px solid " + (on ? "#3B82F6" : "var(--border)") + ";background:" + (on ? "#3B82F6" : "var(--bg)") + ";color:" + (on ? "#fff" : "var(--text)") + ";font-size:11px;font-weight:700;";
+        };
+        paintE5();
+        b.onclick = () => { appConfig.ege5Access = v; e5Row.querySelectorAll("button").forEach(x => x._paint()); syncCfgToCloud(); };
+        b._paint = paintE5;
+        e5Row.appendChild(b);
+      });
+
+      const banLbl = document.createElement("div");
+      banLbl.style.cssText = "font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;";
+      banLbl.textContent = "БАННЕР-ОБЪЯВЛЕНИЕ ВВЕРХУ ЭКРАНА";
+      const banRow = document.createElement("div");
+      banRow.style.cssText = "display:flex;gap:6px;margin-bottom:16px;";
+      const banInp = document.createElement("input");
+      banInp.type = "text"; banInp.value = appConfig.banner || ""; banInp.placeholder = "Пусто = без баннера";
+      banInp.style.cssText = "flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;";
+      const banBtn = document.createElement("button");
+      banBtn.type = "button"; banBtn.className = "primary-btn"; banBtn.textContent = "Сохранить";
+      banBtn.style.cssText = "width:auto;margin:0;padding:0 12px;font-size:12px;";
+      banBtn.onclick = () => { appConfig.banner = banInp.value.trim(); syncCfgToCloud(); };
+      banRow.append(banInp, banBtn);
+
+      // BLOCK_2G2_HERE
     }
   })();
 </script>
