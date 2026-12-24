@@ -10,7 +10,10 @@
   :root { --bg: #F3F6FA; --card: #FFFFFF; --primary: #3B82F6; --text: #1E293B; --muted: #64748B; --border: #E2E8F0; --success: #10B981; --success-bg: #ECFDF5; --error: #EF4444; --error-bg: #FEF2F2; --gold: #F59E0B; --badge-bg: #FFFBEB; --badge-border: #FDE68A; --badge-text: #B45309; --bar-bg: #E2E8F0; --heart: #F43F5E; }
   body.dark { --bg: #0F172A; --card: #1E293B; --primary: #60A5FA; --text: #F1F5F9; --muted: #94A3B8; --border: #334155; --success: #34D399; --success-bg: #064E3B; --error: #F87171; --error-bg: #7F1D1D; --gold: #FBBF24; --badge-bg: #451A03; --badge-border: #78350F; --badge-text: #FCD34D; --bar-bg: #334155; --heart: #FB7185; }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; transition: background 0.2s, color 0.2s; }
+  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; transition: background 0.2s, color 0.2s; -webkit-user-select: none; user-select: none; }
+    input, textarea { -webkit-user-select: text; user-select: text; }
+    #streak-badge { cursor: pointer; position: relative; }
+    #streak-badge::after { content: "▾"; font-size: 9px; opacity: 0.65; margin-left: 1px; }
   .topbar { background: var(--card); padding: 9px 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 4px; }
     .progress-wrap { flex: 1; min-width: 68px; margin-right: 2px; }
     .progress-labels { display: flex; justify-content: space-between; align-items: center; gap: 2px; font-size: 10px; font-weight: 600; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
@@ -696,9 +699,17 @@ const FREEZE_RESET_MS = 7 * 86400000;
     const timerHtml = leftMs > 0
       ? `<div id="freeze-reset-timer" style="font-size:12px;color:#F59E0B;font-weight:600;margin-bottom:10px;">⏳ Цена вернётся к 50 ${starSvg} через: ${fmtResetLeft(leftMs)}</div>`
       : "";
-    const buyBtn = state.isTop3 && state.hearts > 0 ? ""
-      : `<button class="primary-btn" style="width:100%;margin-bottom:8px;opacity:${canBuy ? 1 : 0.5}" onclick="buyFreeze()">Купить заморозку (${price} ${starSvg})</button>${timerHtml}`;
-    o.innerHTML = `<div class="modal-card" style="text-align:center"><h3 style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:6px;">${getFlameSvg("active").replace('class="flame-svg"', 'style="width:18px;height:18px;display:block;flex-shrink:0;"')}<span>Серия: ${state.dailyStreak} дн.</span></h3><p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Сегодня решено: <b>${Math.min(state.todaySolved, 5)} / 5</b> слов</p>${top3Html}${buyBtn}<button class="primary-btn" style="width:100%;background:var(--border);color:var(--text)" onclick="clearInterval(streakTimer);this.closest('.modal-bg').remove()">Закрыть</button></div>`;
+    const probDays = Number(state.probationDaysLeft || 0);
+      const probHtml = probDays > 0
+        ? `<div style="background:rgba(245,158,11,.14);color:#D97706;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:10px;">⏳ Подтверждение серии: осталось ${probDays} дн. (заморозка тоже засчитывается)</div>`
+        : "";
+      const canRestoreAd = !(state.isTop3 && state.hearts > 0) && (state.dailyStreak || 0) === 0 && (state.lostStreak || 0) > 0 && !probDays;
+      const restoreBtn = canRestoreAd
+        ? `<button class="primary-btn" style="width:100%;margin-bottom:8px;background:linear-gradient(135deg,#F59E0B,#D97706);" onclick="restoreStreakByAd()">Восстановить серию (${state.lostStreak} дн.) за рекламу</button>`
+        : "";
+      const buyBtn = state.isTop3 && state.hearts > 0 ? ""
+        : `<button class="primary-btn" style="width:100%;margin-bottom:8px;opacity:${canBuy ? 1 : 0.5}" onclick="buyFreeze()">Купить заморозку (${price} ${starSvg})</button>${timerHtml}`;
+      o.innerHTML = `<div class="modal-card" style="text-align:center"><h3 style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:6px;">${getFlameSvg("active").replace('class="flame-svg"', 'style="width:18px;height:18px;display:block;flex-shrink:0;"')}<span>Серия: ${state.dailyStreak} дн.</span></h3><p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Сегодня решено: <b>${Math.min(state.todaySolved, 5)} / 5</b> слов</p>${probHtml}${top3Html}${restoreBtn}${buyBtn}<button class="primary-btn" style="width:100%;background:var(--border);color:var(--text)" onclick="clearInterval(streakTimer);this.closest('.modal-bg').remove()">Закрыть</button></div>`;
     o.onclick = e => { if (e.target === o) { clearInterval(streakTimer); o.remove(); } };
     document.body.appendChild(o);
     if (leftMs > 0) {
