@@ -2381,26 +2381,45 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
     }
 
     function applyLiveMaintenance() {
-      const qa = document.getElementById("quiz-area");
-      const cur = (typeof currentTestMode !== "undefined" ? currentTestMode : (typeof testMode !== "undefined" ? testMode : "learn"));
+      const scr = document.getElementById("screen-test");
+      if (!scr) return;
+      const activeBtn = scr.querySelector(".mode-tab.active, .seg-btn.active, [data-mode].active");
+      let cur = (typeof currentTestMode !== "undefined" ? currentTestMode : (typeof testMode !== "undefined" ? testMode : "learn"));
+      if (activeBtn) {
+        const t = activeBtn.textContent || "";
+        if (t.includes("Задание 4")) cur = "ege4";
+        else if (t.includes("Блиц")) cur = "blitz";
+        else if (t.includes("Учить")) cur = "learn";
+      }
       const blocked = !state.isDevMode && appConfig.maint && appConfig.maint[cur];
       let ov = document.getElementById("live-maint-overlay");
-      if (blocked && qa) {
+      const siblings = Array.from(scr.children).filter(el =>
+        el.id !== "live-maint-overlay" &&
+        el.id !== "fav-mode-banner" &&
+        !el.querySelector(".mode-tab, .seg-btn") &&
+        !el.classList.contains("mode-tabs") &&
+        !el.classList.contains("seg-control")
+      );
+      if (blocked) {
+        siblings.forEach(el => {
+          if (el.dataset.prevDisp === undefined) el.dataset.prevDisp = el.style.display || "";
+          el.style.display = "none";
+        });
         if (!ov) {
           ov = document.createElement("div");
           ov.id = "live-maint-overlay";
           ov.style.cssText = "background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:24px 16px;text-align:center;margin:12px 0;";
           ov.innerHTML = '<div style="font-size:32px;margin-bottom:8px;">🛠️</div><div style="font-size:16px;font-weight:800;margin-bottom:6px;">Технический перерыв</div><div style="font-size:13px;color:var(--muted);line-height:1.45;">Этот режим временно закрыт на обновление. Выберите другой режим вверху или зайдите чуть позже!</div>';
-          qa.parentNode.insertBefore(ov, qa);
+          scr.appendChild(ov);
         }
-        qa.style.display = "none";
-        const opt = document.getElementById("options-list");
-        if (opt) opt.style.display = "none";
       } else {
         if (ov) ov.remove();
-        if (qa) qa.style.display = "";
-        const opt = document.getElementById("options-list");
-        if (opt) opt.style.display = "";
+        siblings.forEach(el => {
+          if (el.dataset.prevDisp !== undefined) {
+            el.style.display = el.dataset.prevDisp;
+            delete el.dataset.prevDisp;
+          }
+        });
       }
     }
 
@@ -2608,7 +2627,7 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
           paintToggle(true, "Уведомления включены");
         } else {
           state.notifySupport = false; saveState();
-          paintToggle(false, "Система заблокировала повторный запрос. Включите уведомления в настройках приложения («Ударения ЕГЭ» → Уведомления) и нажмите сюда снова");
+          paintToggle(false, "Система заблокировала повторный запрос. Нажмите три точки ⋮ в правом верхнем углу экрана → Настройки сайта → Уведомления → Разрешить, затем нажмите сюда снова");
         }
       };
 
