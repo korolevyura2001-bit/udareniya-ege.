@@ -2383,25 +2383,36 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
     function applyLiveMaintenance() {
       const scr = document.getElementById("screen-test");
       if (!scr) return;
-      const activeBtn = scr.querySelector(".mode-tab.active, .seg-btn.active, [data-mode].active");
-      let cur = (typeof currentTestMode !== "undefined" ? currentTestMode : (typeof testMode !== "undefined" ? testMode : "learn"));
-      if (activeBtn) {
-        const t = activeBtn.textContent || "";
-        if (t.includes("Задание 4")) cur = "ege4";
-        else if (t.includes("Блиц")) cur = "blitz";
-        else if (t.includes("Учить")) cur = "learn";
+      const topTabs = scr.firstElementChild;
+      if (topTabs && !topTabs._maintBound) {
+        topTabs._maintBound = true;
+        topTabs.addEventListener("click", (e) => {
+          const btn = e.target.closest("button");
+          if (!btn) return;
+          const t = btn.textContent || "";
+          const m = t.includes("Задание 4") ? "ege4" : (t.includes("Блиц") ? "blitz" : "learn");
+          if (checkMaintBlock(m)) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            return;
+          }
+          setTimeout(applyLiveMaintenance, 30);
+        }, true);
       }
+
+      const contentBlocks = Array.from(scr.children).filter(el => el !== topTabs && el.id !== "live-maint-overlay");
+      let cur = "learn";
+      contentBlocks.forEach(el => {
+        if (el.style.display === "none") return;
+        const txt = el.textContent || "";
+        if (txt.includes("Блиц-тренировка") || el.id.includes("blitz")) cur = "blitz";
+        else if (txt.includes("ЗАДАНИЕ №4") || el.id.includes("ege")) cur = "ege4";
+      });
+
       const blocked = !state.isDevMode && appConfig.maint && appConfig.maint[cur];
       let ov = document.getElementById("live-maint-overlay");
-      const siblings = Array.from(scr.children).filter(el =>
-        el.id !== "live-maint-overlay" &&
-        el.id !== "fav-mode-banner" &&
-        !el.querySelector(".mode-tab, .seg-btn") &&
-        !el.classList.contains("mode-tabs") &&
-        !el.classList.contains("seg-control")
-      );
       if (blocked) {
-        siblings.forEach(el => {
+        contentBlocks.forEach(el => {
           if (el.dataset.prevDisp === undefined) el.dataset.prevDisp = el.style.display || "";
           el.style.display = "none";
         });
@@ -2414,7 +2425,7 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
         }
       } else {
         if (ov) ov.remove();
-        siblings.forEach(el => {
+        contentBlocks.forEach(el => {
           if (el.dataset.prevDisp !== undefined) {
             el.style.display = el.dataset.prevDisp;
             delete el.dataset.prevDisp;
@@ -2422,7 +2433,7 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
         });
       }
     }
-
+  
     ["setTestMode", "switchTestTab", "selectTestMode"].forEach(fnName => {
       if (typeof window[fnName] === "function") {
         const origFn = window[fnName];
@@ -2723,7 +2734,7 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
       const btns = card.querySelectorAll("button");
       btns[0].onclick = () => {
         if ((inp.value || "").trim() === DEV_SECRET) {
-          state.isDevMode = true; saveState(); m.remove();
+          state.isDevMode = true; saveState(); if (typeof applyLiveMaintenance === "function") applyLiveMaintenance(); m.remove();
           if (typeof openDevPanelModal === "function") openDevPanelModal();
         } else showMsg("Неверный код");
       };
