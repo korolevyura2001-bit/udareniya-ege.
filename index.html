@@ -2454,7 +2454,18 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
       }
     }
 
-    function applyBlindAndEge4Rules() {
+    
+function applyBlindAndEge4Rules() {
+      const doneBtn = Array.from(document.querySelectorAll("button")).find(b => (b.textContent || "").trim() === "Готово" && b.closest(".modal-card"));
+      if (doneBtn && !document.getElementById("set-blind-learn")) {
+        const lbl = document.createElement("label");
+        lbl.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:14px;cursor:pointer;text-align:left;";
+        lbl.innerHTML = '<div><div style="font-size:13.5px;font-weight:700;">Учить вслепую</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Скрывает точки прогресса, лампочку, мишень и звёздочку в «Учить слова»</div></div><input type="checkbox" id="set-blind-learn" style="width:20px;height:20px;accent-color:#3B82F6;flex-shrink:0;">';
+        const inp = lbl.querySelector("input");
+        inp.checked = !!state.blindLearn;
+        inp.onchange = () => { state.blindLearn = inp.checked; saveState(); applyBlindAndEge4Rules(); };
+        doneBtn.parentElement.insertBefore(lbl, doneBtn);
+      }
       const cb = document.getElementById("set-blind-learn");
       if (cb) cb.checked = !!state.blindLearn;
 
@@ -2462,7 +2473,7 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
         const st = document.createElement("style");
         st.id = "blind-ege4-css";
         st.textContent = [
-          "#screen-test.blind-on #quiz-area .card-top, #screen-test.blind-on #quiz-area .word-top, #screen-test.blind-on #quiz-area .dots, #screen-test.blind-on #quiz-area .progress-dots, #screen-test.blind-on #quiz-area [id*='hint'], #screen-test.blind-on #quiz-area [id*='goal'], #screen-test.blind-on #quiz-area [id*='fav'], #screen-test.blind-on #quiz-area .blind-hide { visibility: hidden !important; pointer-events: none !important; }",
+          "#screen-test.blind-on #quiz-area .blind-hide { visibility: hidden !important; pointer-events: none !important; }",
           "#screen-test.ege4-unanswered .ege4-hide-pre { visibility: hidden !important; pointer-events: none !important; }"
         ].join(" ");
         document.head.appendChild(st);
@@ -2474,20 +2485,23 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
 
       const qa = document.getElementById("quiz-area");
       if (qa) {
-        const topRow = qa.firstElementChild;
-        if (topRow && topRow.querySelector("button")) topRow.classList.add("blind-hide");
+        qa.querySelectorAll(".word-card > div").forEach(row => {
+          if (!row.classList.contains("word-title") && !row.classList.contains("word-hint") && (row.querySelector("button") || row.children.length >= 2)) {
+            row.classList.add("blind-hide");
+          }
+        });
       }
 
-      const checkBtn = Array.from(scr.querySelectorAll("button")).find(b => (b.textContent || "").trim() === "Проверить" && b.offsetParent !== null);
+      scr.querySelectorAll(".ege4-hide-pre").forEach(el => el.classList.remove("ege4-hide-pre"));
+      const checkBtn = Array.from(scr.querySelectorAll("button")).find(b => (b.textContent || "").trim() === "Проверить" && b.getClientRects().length > 0);
       scr.classList.toggle("ege4-unanswered", !!checkBtn);
       if (checkBtn) {
-        scr.querySelectorAll("button").forEach(b => {
-          if (b === checkBtn || b.closest(".maint-tabs-keep")) return;
-          const r = b.getBoundingClientRect();
-          if (r.width > 0 && r.width <= 44 && r.height <= 44) b.classList.add("ege4-hide-pre");
-        });
-      } else {
-        scr.querySelectorAll(".ege4-hide-pre").forEach(el => el.classList.remove("ege4-hide-pre"));
+        const egeCard = checkBtn.closest(".word-card") || checkBtn.parentElement?.parentElement;
+        if (egeCard) {
+          egeCard.querySelectorAll("button").forEach(b => {
+            if (b !== checkBtn) b.classList.add("ege4-hide-pre");
+          });
+        }
       }
     }
 
@@ -2497,11 +2511,10 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
         clearTimeout(testScrEl._blindObsT);
         testScrEl._blindObsT = setTimeout(applyBlindAndEge4Rules, 15);
       });
-      testScrEl._blindObs.observe(testScrEl, { childList: true, subtree: true });
+      testScrEl._blindObs.observe(testScrEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
     }
     setTimeout(applyBlindAndEge4Rules, 100);
-
-    function updateSupportBadge() {
+  function updateSupportBadge() {
       const tabBtn = document.getElementById("tab-support");
       const openBtn = document.getElementById("open-support-faq-btn");
       if (tabBtn) {
