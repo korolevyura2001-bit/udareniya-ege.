@@ -2383,22 +2383,25 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
     function applyLiveMaintenance() {
       const scr = document.getElementById("screen-test");
       if (!scr) return;
+      const learnBtn = Array.from(scr.querySelectorAll("button")).find(b => (b.textContent || "").includes("Учить слова"));
+      const tabsBar = learnBtn ? learnBtn.parentElement : scr.firstElementChild;
+      if (tabsBar) tabsBar.classList.add("maint-tabs-keep");
+
       if (!document.getElementById("maint-hide-css")) {
         const st = document.createElement("style");
         st.id = "maint-hide-css";
-        st.textContent = "#screen-test.maint-on #quiz-area, #screen-test.maint-on #options-list, #screen-test.maint-on [id*='blitz'], #screen-test.maint-on [id*='ege'], #screen-test.maint-on .word-card, #screen-test.maint-on .blitz-setup, #screen-test.maint-on .ege-box { display: none !important; }";
+        st.textContent = "#screen-test.maint-on > *:not(.maint-tabs-keep):not(#live-maint-overlay) { display: none !important; }";
         document.head.appendChild(st);
       }
-      if (!document._maintClickBound) {
-        document._maintClickBound = true;
-        document.addEventListener("click", (e) => {
+      if (tabsBar && !tabsBar._maintBound) {
+        tabsBar._maintBound = true;
+        tabsBar.addEventListener("click", (e) => {
           const btn = e.target.closest("button");
           if (!btn) return;
-          const t = (btn.textContent || "").trim();
-          if (t === "Учить слова") window._activeMaintTab = "learn";
-          else if (t === "Задание 4 ЕГЭ") window._activeMaintTab = "ege4";
-          else if (t.includes("Блиц") && t.length < 15) window._activeMaintTab = "blitz";
-          else return;
+          const t = (btn.textContent || "").replace(/\s+/g, " ").trim();
+          if (t.includes("Учить слова")) window._activeMaintTab = "learn";
+          else if (t.includes("Задание 4")) window._activeMaintTab = "ege4";
+          else if (t.includes("Блиц")) window._activeMaintTab = "blitz";
           setTimeout(applyLiveMaintenance, 10);
           setTimeout(applyLiveMaintenance, 80);
         }, true);
