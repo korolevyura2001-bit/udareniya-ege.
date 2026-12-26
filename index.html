@@ -188,13 +188,7 @@
     <div style="display:flex;gap:8px;margin-bottom:14px">
       <button class="primary-btn" style="margin:0;flex:1;font-size:13px;padding:10px" onclick="saveCloudBackup()">☁️ Сохранить</button>
       <button class="primary-btn" style="margin:0;flex:1;font-size:13px;padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--border)" onclick="loadCloudBackup()">📥 Загрузить</button>
-    <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:14px;cursor:pointer;">
-          <div>
-            <div style="font-size:13.5px;font-weight:700;">Учить вслепую</div>
-            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Скрывает точки прогресса, лампочку, мишень и звёздочку в «Учить слова»</div>
-          </div>
-          <input type="checkbox" id="set-blind-learn" onchange="state.blindLearn=this.checked;saveState();if(typeof applyBlindAndEge4Rules==='function')applyBlindAndEge4Rules();" style="width:20px;height:20px;accent-color:#3B82F6;flex-shrink:0;">
-    </label>
+    </div>
     <button class="primary-btn" style="margin:0" onclick="closeSettings()">Готово</button>
   </div>
 </div>
@@ -1744,6 +1738,15 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
             ${history.filter(x => !x.isOk).length >= 5 ? `<button id="sb-retry-wrong" class="primary-btn" style="margin-top:14px;margin-bottom:0;background:#F97316;">Повторить ошибки (${history.filter(x => !x.isOk).length})</button>` : ""}
           <button id="sb-retry" class="primary-btn" style="margin-top:10px;margin-bottom:0;">Пройти ещё раз</button>
         </div>`;
+        blitzArea.querySelectorAll(".sb-fav-btn").forEach(b => {
+          b.onclick = () => {
+            toggleFavSmart(b.dataset.key, b);
+            const on = state.favs.includes(b.dataset.key);
+            b.style.color = on ? "#F59E0B" : "var(--muted)";
+            const p = b.querySelector("polygon");
+            if (p) p.setAttribute("fill", on ? "#F59E0B" : "none");
+          };
+        });
         const retryWrongBtn = document.getElementById("sb-retry-wrong");
         if (retryWrongBtn) {
           retryWrongBtn.onclick = () => {
@@ -1761,17 +1764,9 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
             renderStep();
           };
         }
-        blitzArea.querySelectorAll(".sb-fav-btn").forEach(b => {
-            b.onclick = () => {
-              toggleFavSmart(b.dataset.key, b);
-              const on = state.favs.includes(b.dataset.key);
-              b.style.color = on ? "#F59E0B" : "var(--muted)";
-              const p = b.querySelector("polygon");
-              if (p) p.setAttribute("fill", on ? "#F59E0B" : "none");
-            };
-          });
-          document.getElementById("sb-retry").onclick = runSmartBlitzMode;
-          return;
+        const retryAllBtn = document.getElementById("sb-retry");
+        if (retryAllBtn) retryAllBtn.onclick = runSmartBlitzMode;
+        return;
         }
         const w = list[idx];
         const bad = w.options.filter(o => o !== w.correct);
@@ -2456,25 +2451,37 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
 
     
 function applyBlindAndEge4Rules() {
-      const doneBtn = Array.from(document.querySelectorAll("button")).find(b => (b.textContent || "").trim() === "Готово" && b.closest(".modal-card"));
-      if (doneBtn && !document.getElementById("set-blind-learn")) {
-        const lbl = document.createElement("label");
-        lbl.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:14px;cursor:pointer;text-align:left;";
-        lbl.innerHTML = '<div><div style="font-size:13.5px;font-weight:700;">Учить вслепую</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Скрывает точки прогресса, лампочку, мишень и звёздочку в «Учить слова»</div></div><input type="checkbox" id="set-blind-learn" style="width:20px;height:20px;accent-color:#3B82F6;flex-shrink:0;">';
-        const inp = lbl.querySelector("input");
-        inp.checked = !!state.blindLearn;
-        inp.onchange = () => { state.blindLearn = inp.checked; saveState(); applyBlindAndEge4Rules(); };
-        doneBtn.parentElement.insertBefore(lbl, doneBtn);
+      const glassCard = Array.from(document.querySelectorAll("#settings-modal .word-card, #settings-modal div")).find(el => (el.textContent || "").includes("Стеклянный режим") && el.children.length >= 2 && el.children.length <= 4);
+      if (glassCard && !document.getElementById("blind-learn-card")) {
+        const card = document.createElement("div");
+        card.id = "blind-learn-card";
+        card.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;box-sizing:border-box;";
+        const info = document.createElement("div");
+        info.innerHTML = '<div style="font-size:14px;font-weight:700;">Учить вслепую</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35;">Скрывает точки прогресса, лампочку, мишень и звёздочку в «Учить слова»</div>';
+        const pill = document.createElement("button");
+        pill.id = "set-blind-learn";
+        pill.type = "button";
+        pill.style.cssText = "width:48px;height:28px;border-radius:99px;border:none;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;";
+        const knob = document.createElement("span");
+        knob.style.cssText = "position:absolute;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25);";
+        pill.appendChild(knob);
+        const paintPill = () => {
+          const on = !!state.blindLearn;
+          pill.style.background = on ? "var(--primary, #3B82F6)" : "var(--border)";
+          knob.style.left = on ? "23px" : "3px";
+        };
+        paintPill();
+        pill.onclick = () => { state.blindLearn = !state.blindLearn; saveState(); paintPill(); applyBlindAndEge4Rules(); };
+        card.append(info, pill);
+        glassCard.parentElement.insertBefore(card, glassCard);
       }
-      const cb = document.getElementById("set-blind-learn");
-      if (cb) cb.checked = !!state.blindLearn;
 
       if (!document.getElementById("blind-ege4-css")) {
         const st = document.createElement("style");
         st.id = "blind-ege4-css";
         st.textContent = [
           "#screen-test.blind-on #quiz-area .blind-hide { visibility: hidden !important; pointer-events: none !important; }",
-          "#screen-test.ege4-unanswered .ege4-hide-pre { visibility: hidden !important; pointer-events: none !important; }"
+          "#screen-test .ege4-hide-pre { visibility: hidden !important; pointer-events: none !important; }"
         ].join(" ");
         document.head.appendChild(st);
       }
@@ -2493,16 +2500,16 @@ function applyBlindAndEge4Rules() {
       }
 
       scr.querySelectorAll(".ege4-hide-pre").forEach(el => el.classList.remove("ege4-hide-pre"));
-      const checkBtn = Array.from(scr.querySelectorAll("button")).find(b => (b.textContent || "").trim() === "Проверить" && b.getClientRects().length > 0);
-      scr.classList.toggle("ege4-unanswered", !!checkBtn);
-      if (checkBtn) {
-        const egeCard = checkBtn.closest(".word-card") || checkBtn.parentElement?.parentElement;
-        if (egeCard) {
-          egeCard.querySelectorAll("button").forEach(b => {
-            if (b !== checkBtn) b.classList.add("ege4-hide-pre");
-          });
+      Array.from(scr.querySelectorAll("button")).forEach(b => {
+        if ((b.textContent || "").trim() === "Проверить" && !b.disabled) {
+          const egeCard = b.closest(".word-card") || b.parentElement?.parentElement;
+          if (egeCard) {
+            egeCard.querySelectorAll("button").forEach(btn => {
+              if (btn !== b) btn.classList.add("ege4-hide-pre");
+            });
+          }
         }
-      }
+      });
     }
 
     const testScrEl = document.getElementById("screen-test");
@@ -2511,7 +2518,7 @@ function applyBlindAndEge4Rules() {
         clearTimeout(testScrEl._blindObsT);
         testScrEl._blindObsT = setTimeout(applyBlindAndEge4Rules, 15);
       });
-      testScrEl._blindObs.observe(testScrEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+      testScrEl._blindObs.observe(testScrEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "disabled"] });
     }
     setTimeout(applyBlindAndEge4Rules, 100);
   function updateSupportBadge() {
