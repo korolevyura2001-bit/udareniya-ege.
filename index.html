@@ -2390,31 +2390,30 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
           const btn = e.target.closest("button");
           if (!btn) return;
           const t = btn.textContent || "";
-          const m = t.includes("Задание 4") ? "ege4" : (t.includes("Блиц") ? "blitz" : "learn");
-          if (checkMaintBlock(m)) {
-            e.stopImmediatePropagation();
-            e.preventDefault();
-            return;
-          }
-          setTimeout(applyLiveMaintenance, 30);
+          window._activeMaintTab = t.includes("Задание 4") ? "ege4" : (t.includes("Блиц") ? "blitz" : "learn");
+          setTimeout(applyLiveMaintenance, 10);
+          setTimeout(applyLiveMaintenance, 80);
         }, true);
       }
 
-      const contentBlocks = Array.from(scr.children).filter(el => el !== topTabs && el.id !== "live-maint-overlay");
-      let cur = "learn";
-      contentBlocks.forEach(el => {
-        if (el.style.display === "none") return;
-        const txt = el.textContent || "";
-        if (txt.includes("Блиц-тренировка") || el.id.includes("blitz")) cur = "blitz";
-        else if (txt.includes("ЗАДАНИЕ №4") || el.id.includes("ege")) cur = "ege4";
-      });
-
+      if (!window._activeMaintTab && topTabs) {
+        const activeBtn = Array.from(topTabs.querySelectorAll("button")).find(b =>
+          b.classList.contains("active") || getComputedStyle(b).backgroundColor.includes("59, 130, 246")
+        );
+        if (activeBtn) {
+          const t = activeBtn.textContent || "";
+          window._activeMaintTab = t.includes("Задание 4") ? "ege4" : (t.includes("Блиц") ? "blitz" : "learn");
+        }
+      }
+      const cur = window._activeMaintTab || "learn";
       const blocked = !state.isDevMode && appConfig.maint && appConfig.maint[cur];
       let ov = document.getElementById("live-maint-overlay");
+      const contentBlocks = Array.from(scr.children).filter(el => el !== topTabs && el.id !== "live-maint-overlay");
+
       if (blocked) {
         contentBlocks.forEach(el => {
           if (el.dataset.prevDisp === undefined) el.dataset.prevDisp = el.style.display || "";
-          el.style.display = "none";
+          el.style.setProperty("display", "none", "important");
         });
         if (!ov) {
           ov = document.createElement("div");
