@@ -2435,26 +2435,6 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
       }
     }
   
-    ["setTestMode", "switchTestTab", "selectTestMode"].forEach(fnName => {
-      if (typeof window[fnName] === "function") {
-        const origFn = window[fnName];
-        window[fnName] = function(m) {
-          if (checkMaintBlock(m)) return;
-          const r = origFn.apply(this, arguments);
-          applyLiveMaintenance();
-          return r;
-        };
-      }
-    });
-    if (typeof setTestMode === "function") {
-      const origSetTestMode = setTestMode;
-      setTestMode = function(m) {
-        if (checkMaintBlock(m)) return;
-        const r = origSetTestMode.apply(this, arguments);
-        applyLiveMaintenance();
-        return r;
-      };
-    }
 
     let unreadSupportCount = 0;
     function updateSupportBadge() {
