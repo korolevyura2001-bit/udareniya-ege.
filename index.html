@@ -2407,7 +2407,17 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
         }, true);
       }
 
-      const cur = window._activeMaintTab || "learn";
+      if (!window._activeMaintTab && tabsBar) {
+        const activeBtn = Array.from(tabsBar.querySelectorAll("button")).find(b =>
+          b.classList.contains("active") || b.style.backgroundColor.includes("59") || getComputedStyle(b).backgroundColor.includes("59, 130, 246")
+        );
+        if (activeBtn) {
+          const t = (activeBtn.textContent || "").replace(/\s+/g, " ").trim();
+          if (t.includes("Задание 4")) window._activeMaintTab = "ege4";
+          else if (t.includes("Блиц")) window._activeMaintTab = "blitz";
+          else window._activeMaintTab = "learn";
+        }
+      }
       const blocked = !state.isDevMode && appConfig.maint && appConfig.maint[cur];
       let ov = document.getElementById("live-maint-overlay");
       if (blocked) {
