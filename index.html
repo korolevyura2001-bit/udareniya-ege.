@@ -2393,19 +2393,18 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
         st.textContent = "#screen-test.maint-on > *:not(.maint-tabs-keep):not(#live-maint-overlay) { display: none !important; }";
         document.head.appendChild(st);
       }
-      if (tabsBar && !tabsBar._maintBound) {
+  if (tabsBar && !tabsBar._maintBound) {
         tabsBar._maintBound = true;
-        tabsBar.addEventListener("click", (e) => {
-          const btn = e.target.closest("button");
-          if (!btn) return;
-          const t = (btn.textContent || "").replace(/\s+/g, " ").trim();
-          if (t.includes("Учить слова")) window._activeMaintTab = "learn";
-          else if (t.includes("Задание 4")) window._activeMaintTab = "ege4";
-          else if (t.includes("Блиц")) window._activeMaintTab = "blitz";
-          setTimeout(applyLiveMaintenance, 10);
-          setTimeout(applyLiveMaintenance, 80);
-        }, true);
-      }
+        const tabKeys = ["learn", "ege4", "blitz"];
+        Array.from(tabsBar.querySelectorAll("button")).forEach((btn, idx) => {
+          const key = tabKeys[idx] || "learn";
+          btn.addEventListener("click", () => {
+            window._activeMaintTab = key;
+            applyLiveMaintenance();
+            setTimeout(applyLiveMaintenance, 40);
+          }, true);
+        });
+  }
 
       if (!window._activeMaintTab && tabsBar) {
         const activeBtn = Array.from(tabsBar.querySelectorAll("button")).find(b =>
