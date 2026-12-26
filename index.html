@@ -188,7 +188,13 @@
     <div style="display:flex;gap:8px;margin-bottom:14px">
       <button class="primary-btn" style="margin:0;flex:1;font-size:13px;padding:10px" onclick="saveCloudBackup()">☁️ Сохранить</button>
       <button class="primary-btn" style="margin:0;flex:1;font-size:13px;padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--border)" onclick="loadCloudBackup()">📥 Загрузить</button>
-    </div>
+    <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:14px;cursor:pointer;">
+          <div>
+            <div style="font-size:13.5px;font-weight:700;">Учить вслепую</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Скрывает точки прогресса, лампочку, мишень и звёздочку в «Учить слова»</div>
+          </div>
+          <input type="checkbox" id="set-blind-learn" onchange="state.blindLearn=this.checked;saveState();if(typeof applyBlindAndEge4Rules==='function')applyBlindAndEge4Rules();" style="width:20px;height:20px;accent-color:#3B82F6;flex-shrink:0;">
+    </label>
     <button class="primary-btn" style="margin:0" onclick="closeSettings()">Готово</button>
   </div>
 </div>
@@ -1735,9 +1741,27 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
             <div style="font-size:28px;font-weight:800;margin-bottom:4px;">${ok} из ${list.length}</div>
             <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Время: ${spent} сек${bonus ? " • +5 ★" : ""}</div>
             <div style="text-align:left;max-height:320px;overflow-y:auto;padding-right:2px;">${rowsHtml || '<div style="text-align:center;color:var(--muted);">Нет отвеченных слов</div>'}</div>
-            <button id="sb-retry" class="primary-btn" style="margin-top:14px;margin-bottom:0;">Пройти ещё раз</button>
-          </div>`;
-          blitzArea.querySelectorAll(".sb-fav-btn").forEach(b => {
+            ${history.filter(x => !x.isOk).length >= 5 ? `<button id="sb-retry-wrong" class="primary-btn" style="margin-top:14px;margin-bottom:0;background:#F97316;">Повторить ошибки (${history.filter(x => !x.isOk).length})</button>` : ""}
+          <button id="sb-retry" class="primary-btn" style="margin-top:10px;margin-bottom:0;">Пройти ещё раз</button>
+        </div>`;
+        const retryWrongBtn = document.getElementById("sb-retry-wrong");
+        if (retryWrongBtn) {
+          retryWrongBtn.onclick = () => {
+            const wrongList = history.filter(x => !x.isOk).map(x => x.w).sort(() => Math.random() - 0.5);
+            list.splice(0, list.length, ...wrongList);
+            idx = 0; ok = 0; sec = Math.max(15, wrongList.length * 4);
+            history.length = 0; startTs = Date.now();
+            clearInterval(smartBlitzTimer);
+            smartBlitzTimer = setInterval(() => {
+              sec--;
+              const tEl = document.getElementById("sb-clock");
+              if (tEl) tEl.textContent = sec + " сек";
+              if (sec <= 0) renderStep();
+            }, 1000);
+            renderStep();
+          };
+        }
+        blitzArea.querySelectorAll(".sb-fav-btn").forEach(b => {
             b.onclick = () => {
               toggleFavSmart(b.dataset.key, b);
               const on = state.favs.includes(b.dataset.key);
@@ -2429,6 +2453,54 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
         if (ov) ov.remove();
       }
     }
+
+    function applyBlindAndEge4Rules() {
+      const cb = document.getElementById("set-blind-learn");
+      if (cb) cb.checked = !!state.blindLearn;
+
+      if (!document.getElementById("blind-ege4-css")) {
+        const st = document.createElement("style");
+        st.id = "blind-ege4-css";
+        st.textContent = [
+          "#screen-test.blind-on #quiz-area .card-top, #screen-test.blind-on #quiz-area .word-top, #screen-test.blind-on #quiz-area .dots, #screen-test.blind-on #quiz-area .progress-dots, #screen-test.blind-on #quiz-area [id*='hint'], #screen-test.blind-on #quiz-area [id*='goal'], #screen-test.blind-on #quiz-area [id*='fav'], #screen-test.blind-on #quiz-area .blind-hide { visibility: hidden !important; pointer-events: none !important; }",
+          "#screen-test.ege4-unanswered .ege4-hide-pre { visibility: hidden !important; pointer-events: none !important; }"
+        ].join(" ");
+        document.head.appendChild(st);
+      }
+
+      const scr = document.getElementById("screen-test");
+      if (!scr) return;
+      scr.classList.toggle("blind-on", !!state.blindLearn);
+
+      const qa = document.getElementById("quiz-area");
+      if (qa) {
+        const topRow = qa.firstElementChild;
+        if (topRow && topRow.querySelector("button")) topRow.classList.add("blind-hide");
+      }
+
+      const checkBtn = Array.from(scr.querySelectorAll("button")).find(b => (b.textContent || "").trim() === "Проверить" && b.offsetParent !== null);
+      scr.classList.toggle("ege4-unanswered", !!checkBtn);
+      if (checkBtn) {
+        scr.querySelectorAll("button").forEach(b => {
+          if (b === checkBtn || b.closest(".maint-tabs-keep")) return;
+          const r = b.getBoundingClientRect();
+          if (r.width > 0 && r.width <= 44 && r.height <= 44) b.classList.add("ege4-hide-pre");
+        });
+      } else {
+        scr.querySelectorAll(".ege4-hide-pre").forEach(el => el.classList.remove("ege4-hide-pre"));
+      }
+    }
+
+    const testScrEl = document.getElementById("screen-test");
+    if (testScrEl && !testScrEl._blindObs) {
+      testScrEl._blindObs = new MutationObserver(() => {
+        clearTimeout(testScrEl._blindObsT);
+        testScrEl._blindObsT = setTimeout(applyBlindAndEge4Rules, 15);
+      });
+      testScrEl._blindObs.observe(testScrEl, { childList: true, subtree: true });
+    }
+    setTimeout(applyBlindAndEge4Rules, 100);
+
     function updateSupportBadge() {
       const tabBtn = document.getElementById("tab-support");
       const openBtn = document.getElementById("open-support-faq-btn");
