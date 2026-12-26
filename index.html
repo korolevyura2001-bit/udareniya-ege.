@@ -1702,7 +1702,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
         const sVal = parseInt((secIn.value || "").replace(/\D/g, ""), 10);
         blitzCfgCount = Math.min(WORDS.length, Math.max(1, cVal || blitzCfgCount));
         blitzCfgSec = Math.min(600, Math.max(5, sVal || blitzCfgSec));
-      const list = pickWeightedBatch(WORDS, blitzCfgCount, true);
+      const list = (window._blitzRetryList && window._blitzRetryList.length) ? window._blitzRetryList.splice(0) : pickWeightedBatch(WORDS, blitzCfgCount, true);
       let idx = 0, ok = 0, sec = blitzCfgSec;
       const history = [];
       const startTs = Date.now();
@@ -1750,22 +1750,15 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
         const retryWrongBtn = document.getElementById("sb-retry-wrong");
         if (retryWrongBtn) {
           retryWrongBtn.onclick = () => {
-            const wrongList = history.filter(x => !x.isOk).map(x => x.w).sort(() => Math.random() - 0.5);
-            list.splice(0, list.length, ...wrongList);
-            idx = 0; ok = 0; sec = Math.max(15, wrongList.length * 4);
-            history.length = 0; startTs = Date.now();
-            clearInterval(smartBlitzTimer);
-            smartBlitzTimer = setInterval(() => {
-              sec--;
-              const tEl = document.getElementById("sb-clock");
-              if (tEl) tEl.textContent = sec + " сек";
-              if (sec <= 0) renderStep();
-            }, 1000);
-            renderStep();
+            window._blitzRetryList = history.filter(x => !x.isOk).map(x => x.w).sort(() => Math.random() - 0.5);
+            const startBtn = document.getElementById("bz-start-btn");
+            if (startBtn) { startBtn.click(); return; }
+            runSmartBlitzMode();
+            setTimeout(() => { const sb = document.getElementById("bz-start-btn"); if (sb) sb.click(); }, 20);
           };
         }
         const retryAllBtn = document.getElementById("sb-retry");
-        if (retryAllBtn) retryAllBtn.onclick = runSmartBlitzMode;
+        if (retryAllBtn) retryAllBtn.onclick = () => { window._blitzRetryList = null; runSmartBlitzMode(); };
         return;
         }
         const w = list[idx];
@@ -2480,7 +2473,7 @@ function applyBlindAndEge4Rules() {
         const st = document.createElement("style");
         st.id = "blind-ege4-css";
         st.textContent = [
-          "#screen-test.blind-on #quiz-area .blind-hide { visibility: hidden !important; pointer-events: none !important; }",
+          "#screen-test.blind-on #quiz-area .blind-hide, #screen-test.blind-on #quiz-area .word-card button { visibility: hidden !important; pointer-events: none !important; }",
           "#screen-test .ege4-hide-pre { visibility: hidden !important; pointer-events: none !important; }"
         ].join(" ");
         document.head.appendChild(st);
