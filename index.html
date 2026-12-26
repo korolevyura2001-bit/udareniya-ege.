@@ -2383,38 +2383,32 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
     function applyLiveMaintenance() {
       const scr = document.getElementById("screen-test");
       if (!scr) return;
-      const topTabs = scr.firstElementChild;
-      if (topTabs && !topTabs._maintBound) {
-        topTabs._maintBound = true;
-        topTabs.addEventListener("click", (e) => {
+      if (!document.getElementById("maint-hide-css")) {
+        const st = document.createElement("style");
+        st.id = "maint-hide-css";
+        st.textContent = "#screen-test.maint-on #quiz-area, #screen-test.maint-on #options-list, #screen-test.maint-on [id*='blitz'], #screen-test.maint-on [id*='ege'], #screen-test.maint-on .word-card, #screen-test.maint-on .blitz-setup, #screen-test.maint-on .ege-box { display: none !important; }";
+        document.head.appendChild(st);
+      }
+      if (!document._maintClickBound) {
+        document._maintClickBound = true;
+        document.addEventListener("click", (e) => {
           const btn = e.target.closest("button");
           if (!btn) return;
-          const t = btn.textContent || "";
-          window._activeMaintTab = t.includes("Задание 4") ? "ege4" : (t.includes("Блиц") ? "blitz" : "learn");
+          const t = (btn.textContent || "").trim();
+          if (t === "Учить слова") window._activeMaintTab = "learn";
+          else if (t === "Задание 4 ЕГЭ") window._activeMaintTab = "ege4";
+          else if (t.includes("Блиц") && t.length < 15) window._activeMaintTab = "blitz";
+          else return;
           setTimeout(applyLiveMaintenance, 10);
           setTimeout(applyLiveMaintenance, 80);
         }, true);
       }
 
-      if (!window._activeMaintTab && topTabs) {
-        const activeBtn = Array.from(topTabs.querySelectorAll("button")).find(b =>
-          b.classList.contains("active") || getComputedStyle(b).backgroundColor.includes("59, 130, 246")
-        );
-        if (activeBtn) {
-          const t = activeBtn.textContent || "";
-          window._activeMaintTab = t.includes("Задание 4") ? "ege4" : (t.includes("Блиц") ? "blitz" : "learn");
-        }
-      }
       const cur = window._activeMaintTab || "learn";
       const blocked = !state.isDevMode && appConfig.maint && appConfig.maint[cur];
       let ov = document.getElementById("live-maint-overlay");
-      const contentBlocks = Array.from(scr.children).filter(el => el !== topTabs && el.id !== "live-maint-overlay");
-
       if (blocked) {
-        contentBlocks.forEach(el => {
-          if (el.dataset.prevDisp === undefined) el.dataset.prevDisp = el.style.display || "";
-          el.style.setProperty("display", "none", "important");
-        });
+        scr.classList.add("maint-on");
         if (!ov) {
           ov = document.createElement("div");
           ov.id = "live-maint-overlay";
@@ -2423,13 +2417,8 @@ window.makeTargetMiniBtn = makeTargetMiniBtn;
           scr.appendChild(ov);
         }
       } else {
+        scr.classList.remove("maint-on");
         if (ov) ov.remove();
-        contentBlocks.forEach(el => {
-          if (el.dataset.prevDisp !== undefined) {
-            el.style.display = el.dataset.prevDisp;
-            delete el.dataset.prevDisp;
-          }
-        });
       }
     }
   
