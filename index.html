@@ -2546,16 +2546,16 @@ document.querySelectorAll("#options-list, .options-list, .options-grid").forEach
           const isLong = len >= 12;
           const isMed = len >= 10 && len < 12;
           const cFs = isLong ? "22px" : (isMed ? "25px" : "31px");
-          const vFs = isLong ? "21px" : (isMed ? "24px" : "30px");
-          const vMinW = isLong ? "32px" : (isMed ? "38px" : "44px");
-          const vPad = isLong ? "0 6px" : (isMed ? "0 8px" : "0 10px");
-          const vH = isLong ? "46px" : (isMed ? "50px" : "54px");
-          optsList.setAttribute("style", "display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;justify-content:center !important;align-items:center !important;gap:1px !important;padding:6px 0 !important;");
+          const vMinW = isLong ? "28px" : (isMed ? "32px" : "36px");
+          const vPad = isLong ? "0 4px" : (isMed ? "0 5px" : "0 6px");
+          const vH = isLong ? "40px" : (isMed ? "43px" : "46px");
+          const cPad = isLong ? "0 1.5px" : "0 2.5px";
+          optsList.setAttribute("style", "display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;justify-content:center !important;align-items:center !important;gap:2px !important;padding:6px 0 !important;");
           btns.forEach(b => {
             if (b.disabled) {
-              b.setAttribute("style", `width:auto !important;min-width:0 !important;height:${vH} !important;padding:0 1px !important;margin:0 !important;font-size:${cFs} !important;font-weight:800 !important;background:transparent !important;border:none !important;box-shadow:none !important;color:var(--text) !important;opacity:0.85 !important;cursor:default !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;`);
+              b.setAttribute("style", `width:auto !important;min-width:0 !important;height:${vH} !important;padding:${cPad} !important;margin:0 !important;font-size:${cFs} !important;font-weight:800 !important;background:transparent !important;border:none !important;box-shadow:none !important;color:var(--text) !important;opacity:0.88 !important;cursor:default !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;`);
             } else {
-              b.setAttribute("style", `width:auto !important;min-width:${vMinW} !important;height:${vH} !important;padding:${vPad} !important;margin:0 1px !important;font-size:${vFs} !important;font-weight:800 !important;border-radius:12px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;`);
+              b.setAttribute("style", `width:auto !important;min-width:${vMinW} !important;height:${vH} !important;padding:${vPad} !important;margin:0 2px !important;font-size:${vFs} !important;font-weight:800 !important;border-radius:11px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;`);
             }
           });
         } else {
