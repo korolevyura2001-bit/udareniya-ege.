@@ -618,10 +618,10 @@ function renderQuestion() {
         });
       }
       if (curMode === "letters") {
-        opts.style.display = "flex";
-        opts.style.flexWrap = "wrap";
-        opts.style.justifyContent = "center";
-        opts.style.gap = "6px";
+        opts.style.setProperty("display", "flex", "important");
+        opts.style.setProperty("flex-wrap", "wrap", "important");
+        opts.style.setProperty("justify-content", "center", "important");
+        opts.style.setProperty("gap", "6px", "important");
         const baseLow = currentWord.lower.replace(/ё/g, "е");
         const corrNorm = currentWord.correct.replace(/ё/g, "е").replace(/Ё/g, "Е");
         const vowels = new Set(["а","е","и","о","у","ы","э","ю","я"]);
@@ -643,10 +643,10 @@ function renderQuestion() {
           opts.appendChild(b);
         });
       } else {
-        opts.style.display = "";
-        opts.style.flexWrap = "";
-        opts.style.justifyContent = "";
-        opts.style.gap = "";
+        opts.style.removeProperty("display");
+        opts.style.removeProperty("flex-wrap");
+        opts.style.removeProperty("justify-content");
+        opts.style.removeProperty("gap");
         [...currentWord.options].sort(() => Math.random() - 0.5).forEach(opt => {
           const b = document.createElement("button");
           b.className = "opt-btn";
