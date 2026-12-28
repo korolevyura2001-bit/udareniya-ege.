@@ -594,10 +594,67 @@ function renderQuestion() {
     for (let i = 0; i < wTarget; i++) { const d = document.createElement("div"); d.className = "dot" + (i < st.streak ? " filled" : ""); dots.appendChild(d); }
   }
   const opts = document.getElementById("options-list"); opts.innerHTML = "";
-  [...currentWord.options].sort(() => Math.random() - 0.5).forEach(opt => {
-    const b = document.createElement("button"); b.className = "opt-btn"; b.textContent = opt.replace(/ё/g, "е").replace(/Ё/g, "Е");
-    b.onclick = () => handleAnswer(b, opt); opts.appendChild(b);
-  });
+      let modeBar = document.getElementById("learn-mode-switch");
+      if (!modeBar && opts.parentElement) {
+        modeBar = document.createElement("div");
+        modeBar.id = "learn-mode-switch";
+        modeBar.style.cssText = "display:flex;gap:6px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:4px;margin-top:10px;";
+        modeBar.innerHTML = '<button type="button" data-m="options" style="flex:1;padding:8px;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;">Варианты</button><button type="button" data-m="letters" style="flex:1;padding:8px;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;">По буквам</button>';
+        opts.parentElement.appendChild(modeBar);
+        modeBar.querySelectorAll("button").forEach(mb => {
+          mb.onclick = () => {
+            state.learnInputMode = mb.dataset.m;
+            saveState();
+            renderQuestion();
+          };
+        });
+      }
+      const curMode = state.learnInputMode === "letters" ? "letters" : "options";
+      if (modeBar) {
+        modeBar.querySelectorAll("button").forEach(mb => {
+          const act = mb.dataset.m === curMode;
+          mb.style.background = act ? "var(--primary, #3B82F6)" : "transparent";
+          mb.style.color = act ? "#fff" : "var(--muted)";
+        });
+      }
+      if (curMode === "letters") {
+        opts.style.display = "flex";
+        opts.style.flexWrap = "wrap";
+        opts.style.justifyContent = "center";
+        opts.style.gap = "6px";
+        const baseLow = currentWord.lower.replace(/ё/g, "е");
+        const corrNorm = currentWord.correct.replace(/ё/g, "е").replace(/Ё/g, "Е");
+        const vowels = new Set(["а","е","и","о","у","ы","э","ю","я"]);
+        Array.from(baseLow).forEach((ch, idx) => {
+          const b = document.createElement("button");
+          b.className = "opt-btn";
+          b.style.cssText = "width:auto;min-width:36px;height:44px;padding:0 8px;margin:0;font-size:18px;font-weight:800;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;";
+          b.textContent = ch;
+          if (!vowels.has(ch)) {
+            b.disabled = true;
+            b.style.opacity = "0.55";
+            b.style.cursor = "default";
+          } else {
+            const candidate = baseLow.slice(0, idx) + ch.toUpperCase() + baseLow.slice(idx + 1);
+            const isMatch = candidate === corrNorm;
+            if (isMatch) b.dataset.isCorr = "1";
+            b.onclick = () => handleAnswer(b, isMatch ? currentWord.correct : candidate);
+          }
+          opts.appendChild(b);
+        });
+      } else {
+        opts.style.display = "";
+        opts.style.flexWrap = "";
+        opts.style.justifyContent = "";
+        opts.style.gap = "";
+        [...currentWord.options].sort(() => Math.random() - 0.5).forEach(opt => {
+          const b = document.createElement("button");
+          b.className = "opt-btn";
+          b.textContent = opt.replace(/ё/g, "е").replace(/Ё/g, "Е");
+          b.onclick = () => handleAnswer(b, opt);
+          opts.appendChild(b);
+        });
+      }
   updateHeader();
   window.currentWord = currentWord;
   const qBtn = document.getElementById("quiz-wt-btn");
@@ -626,7 +683,7 @@ function handleAnswer(btn, chosen) {
   } else {
     btn.classList.add("wrong"); playTone(false);
     st.streak = 0; state.score = Math.max(0, state.score - 1);
-    document.querySelectorAll(".opt-btn").forEach(b => { if (b.textContent === currentWord.correct.replace(/ё/g, "е").replace(/Ё/g, "Е")) b.classList.add("correct"); });
+    document.querySelectorAll(".opt-btn").forEach(b => { if (b.dataset.isCorr === "1" || b.textContent === currentWord.correct.replace(/ё/g, "е").replace(/Ё/g, "Е")) b.classList.add("correct"); });
     document.getElementById("word-hint").textContent = `Неверно. Правильно: ${currentWord.correct}`;
   }
   const dotsWrap = document.getElementById("streak-dots");
