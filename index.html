@@ -2539,18 +2539,20 @@ function applyBlindAndEge4Rules() {
       const scr = document.getElementById("screen-test");
       if (!scr) return;
       scr.classList.toggle("blind-on", !!state.blindLearn);
-const optsList = document.getElementById("options-list");
-      if (optsList) {
+document.querySelectorAll("#options-list, .options-list, .options-grid").forEach(optsList => {
         if (state.learnInputMode === "letters") {
-          optsList.setAttribute("style", "display:flex !important;flex-wrap:wrap !important;justify-content:center !important;gap:6px !important;");
-          optsList.querySelectorAll(".opt-btn").forEach(b => {
-            const dis = b.disabled ? "opacity:0.55;cursor:default;" : "";
-            b.setAttribute("style", `width:auto !important;min-width:36px !important;height:44px !important;padding:0 8px !important;margin:0 !important;font-size:18px !important;font-weight:800 !important;border-radius:11px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;${dis}`);
+          optsList.setAttribute("style", "display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;justify-content:center !important;align-items:center !important;gap:2px !important;padding:6px 0 !important;");
+          optsList.querySelectorAll("button").forEach(b => {
+            if (b.disabled) {
+              b.setAttribute("style", "width:auto !important;min-width:0 !important;height:44px !important;padding:0 1px !important;margin:0 !important;font-size:22px !important;font-weight:800 !important;background:transparent !important;border:none !important;box-shadow:none !important;color:var(--text) !important;opacity:0.85 !important;cursor:default !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;");
+            } else {
+              b.setAttribute("style", "width:auto !important;min-width:34px !important;height:44px !important;padding:0 7px !important;margin:0 2px !important;font-size:20px !important;font-weight:800 !important;border-radius:11px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;");
+            }
           });
         } else {
           optsList.removeAttribute("style");
         }
-      }
+      });
       const qa = document.getElementById("quiz-area");
       if (qa) {
         qa.querySelectorAll(".word-card > div").forEach(row => {
