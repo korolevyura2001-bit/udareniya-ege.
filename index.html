@@ -618,10 +618,13 @@ function renderQuestion() {
         });
       }
       if (curMode === "letters") {
-        opts.style.setProperty("display", "flex", "important");
-        opts.style.setProperty("flex-wrap", "wrap", "important");
-        opts.style.setProperty("justify-content", "center", "important");
-        opts.style.setProperty("gap", "6px", "important");
+        if (!document.getElementById("letters-mode-css")) {
+          const st = document.createElement("style");
+          st.id = "letters-mode-css";
+          st.textContent = "#options-list.letters-mode { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 6px !important; } #options-list.letters-mode .opt-btn { width: auto !important; min-width: 38px !important; height: 46px !important; padding: 0 9px !important; margin: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: 0 0 auto !important; }";
+          document.head.appendChild(st);
+        }
+        opts.classList.add("letters-mode");
         const baseLow = currentWord.lower.replace(/ё/g, "е");
         const corrNorm = currentWord.correct.replace(/ё/g, "е").replace(/Ё/g, "Е");
         const vowels = new Set(["а","е","и","о","у","ы","э","ю","я"]);
@@ -643,10 +646,7 @@ function renderQuestion() {
           opts.appendChild(b);
         });
       } else {
-        opts.style.removeProperty("display");
-        opts.style.removeProperty("flex-wrap");
-        opts.style.removeProperty("justify-content");
-        opts.style.removeProperty("gap");
+        opts.classList.remove("letters-mode");
         [...currentWord.options].sort(() => Math.random() - 0.5).forEach(opt => {
           const b = document.createElement("button");
           b.className = "opt-btn";
