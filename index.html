@@ -2596,10 +2596,17 @@ document.querySelectorAll("#options-list, .options-list, .options-grid").forEach
     }
     setTimeout(applyBlindAndEge4Rules, 100);
   function updateSupportBadge() {
-    document.querySelectorAll("button").forEach(btn => {
-        if (!btn.dataset.rsyaBound && btn.textContent && btn.textContent.includes("Поддержать автора")) {
-          btn.dataset.rsyaBound = "1";
-          btn.addEventListener("click", (e) => {
+    document.querySelectorAll("button").forEach(b => {
+        if (b.textContent && b.textContent.includes("Поддержать автора")) {
+          b.innerHTML = b.innerHTML.replace(/🔒\s*/g, "").replace(/\s*\(скоро\)/gi, "");
+        }
+      });
+      if (!window._rsyaDocBound) {
+        window._rsyaDocBound = true;
+        document.addEventListener("click", (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+          if (!btn || !btn.textContent || !btn.textContent.includes("Поддержать автора")) return;
+          btn.innerHTML = btn.innerHTML.replace(/🔒\s*/g, "").replace(/\s*\(скоро\)/gi, "");
             e.preventDefault();
             e.stopImmediatePropagation();
             const now = Date.now();
@@ -2650,8 +2657,7 @@ document.querySelectorAll("#options-list, .options-list, .options-grid").forEach
               resetBtn();
             }
           }, true);
-        }
-      });
+      }
       const tabBtn = document.getElementById("tab-support");
       const openBtn = document.getElementById("open-support-faq-btn");
       if (tabBtn) {
