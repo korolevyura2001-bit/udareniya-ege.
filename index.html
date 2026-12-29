@@ -2048,6 +2048,67 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   }
   new MutationObserver(injectEgeHighlightSetting).observe(document.body, { childList: true, subtree: true });
   injectEgeHighlightSetting();
+  function bindRsyaSupportBtn() {
+  document.querySelectorAll("button").forEach(btn => {
+    if (btn.textContent && btn.textContent.includes("Поддержать автора")) {
+      if (btn.textContent.includes("скоро") || btn.textContent.includes("🔒")) {
+        btn.innerHTML = btn.innerHTML.replace(/🔒\s*/g, "").replace(/\s*\(скоро\)/gi, "");
+      }
+      if (btn.dataset.rsyaReady === "1") return;
+      btn.dataset.rsyaReady = "1";
+      btn.removeAttribute("onclick");
+      btn.onclick = (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        const now = Date.now();
+        if (window._rsyaLockUntil && now < window._rsyaLockUntil) return;
+        window._rsyaLockUntil = now + 2000;
+        const origHtml = btn.innerHTML;
+        btn.style.opacity = "0.75";
+        btn.textContent = "Загружаем рекламу...";
+        const resetBtn = () => { btn.innerHTML = origHtml; btn.style.opacity = ""; };
+        const grantReward = () => {
+          if (btn.dataset.rsyaRewarded === "1") return;
+          btn.dataset.rsyaRewarded = "1";
+          setTimeout(() => { btn.dataset.rsyaRewarded = ""; }, 2000);
+          if (typeof state !== "undefined") {
+            state.score = (Number(state.score) || 0) + 15;
+            state.hearts = (Number(state.hearts) || 0) + 1;
+            if (typeof saveState === "function") saveState();
+            if (typeof updateHeader === "function") updateHeader();
+          }
+          const myHeartsEl = document.getElementById("my-hearts-count");
+          if (myHeartsEl && typeof state !== "undefined") myHeartsEl.textContent = state.hearts;
+          if (typeof showMsg === "function") {
+            showMsg("Спасибо за поддержку! +1 ❤️ и +15 ⭐");
+          } else {
+            alert("Спасибо за поддержку! +1 ❤️ и +15 ⭐");
+          }
+        };
+        try {
+          window.yaContextCb = window.yaContextCb || [];
+          window.yaContextCb.push(() => {
+            Ya.Context.AdvManager.render({
+              blockId: "R-A-20770010-1",
+              type: "fullscreen",
+              platform: "touch",
+              onRender: () => { resetBtn(); },
+              onClose: () => { resetBtn(); grantReward(); },
+              onError: () => {
+                resetBtn();
+                if (typeof showMsg === "function") showMsg("Реклама пока недоступна, попробуйте чуть позже");
+              }
+            });
+          });
+          setTimeout(resetBtn, 4000);
+        } catch (err) {
+          resetBtn();
+        }
+      };
+    }
+  });
+}
+new MutationObserver(bindRsyaSupportBtn).observe(document.body, { childList: true, subtree: true });
+bindRsyaSupportBtn();
   // === СТЕКЛЯННАЯ ТЕМА (GLASSMORPHISM) И ПАЛИТРА АКЦЕНТНЫХ ЦВЕТОВ ===
   const THEME_EXTRA_KEY = "orthoepy_theme_extra_v1";
   let themeExtra = { glass: false, accent: "#3B82F6" };
