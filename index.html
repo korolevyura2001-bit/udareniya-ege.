@@ -2051,9 +2051,7 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   function bindRsyaSupportBtn() {
   document.querySelectorAll("button").forEach(btn => {
     if (btn.textContent && btn.textContent.includes("Поддержать автора")) {
-      if (btn.textContent.includes("скоро") || btn.textContent.includes("🔒")) {
-        btn.innerHTML = btn.innerHTML.replace(/🔒\s*/g, "").replace(/\s*\(скоро\)/gi, "");
-      }
+      if (btn.textContent.includes("скоро")) btn.textContent = "Поддержать автора";
       if (btn.dataset.rsyaReady === "1") return;
       btn.dataset.rsyaReady = "1";
       btn.removeAttribute("onclick");
@@ -2657,68 +2655,7 @@ document.querySelectorAll("#options-list, .options-list, .options-grid").forEach
     }
     setTimeout(applyBlindAndEge4Rules, 100);
   function updateSupportBadge() {
-    document.querySelectorAll("button").forEach(b => {
-        if (b.textContent && b.textContent.includes("Поддержать автора")) {
-          b.innerHTML = b.innerHTML.replace(/🔒\s*/g, "").replace(/\s*\(скоро\)/gi, "");
-        }
-      });
-      if (!window._rsyaDocBound) {
-        window._rsyaDocBound = true;
-        document.addEventListener("click", (e) => {
-          const btn = e.target && e.target.closest ? e.target.closest("button") : null;
-          if (!btn || !btn.textContent || !btn.textContent.includes("Поддержать автора")) return;
-          btn.innerHTML = btn.innerHTML.replace(/🔒\s*/g, "").replace(/\s*\(скоро\)/gi, "");
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            const now = Date.now();
-            if (window._rsyaLockUntil && now < window._rsyaLockUntil) return;
-            window._rsyaLockUntil = now + 2000;
-            const origHtml = btn.innerHTML;
-            btn.style.opacity = "0.75";
-            btn.textContent = "Загружаем рекламу...";
-            const resetBtn = () => { btn.innerHTML = origHtml; btn.style.opacity = ""; };
-            const grantReward = () => {
-              if (btn.dataset.rsyaRewarded === "1") return;
-              btn.dataset.rsyaRewarded = "1";
-              setTimeout(() => { btn.dataset.rsyaRewarded = ""; }, 2000);
-              if (typeof state !== "undefined") {
-                state.stars = (Number(state.stars) || 0) + 15;
-                state.supportCount = (Number(state.supportCount) || 0) + 1;
-                if (typeof saveState === "function") saveState();
-                if (typeof updateUI === "function") updateUI();
-              }
-              const supBtn = document.getElementById("support-like-btn") || document.querySelector("[data-support-btn]");
-              if (supBtn) {
-                const m = supBtn.textContent.match(/\d+/);
-                if (m) supBtn.innerHTML = supBtn.innerHTML.replace(m[0], String(Number(m[0]) + 1));
-              }
-              if (typeof showToast === "function") {
-                showToast("Спасибо за поддержку! +1 ❤️ и +15 ⭐");
-              } else {
-                alert("Спасибо за поддержку! +1 к благодарности и +15 ⭐");
-              }
-            };
-            try {
-              window.yaContextCb = window.yaContextCb || [];
-              window.yaContextCb.push(() => {
-                Ya.Context.AdvManager.render({
-                  blockId: "R-A-20770010-1",
-                  type: "fullscreen",
-                  platform: "touch",
-                  onRender: () => { resetBtn(); },
-                  onClose: () => { resetBtn(); grantReward(); },
-                  onError: () => {
-                    resetBtn();
-                    if (typeof showToast === "function") showToast("Реклама пока недоступна, попробуйте чуть позже");
-                  }
-                });
-              });
-              setTimeout(resetBtn, 4000);
-            } catch (err) {
-              resetBtn();
-            }
-          }, true);
-      }
+    
       const tabBtn = document.getElementById("tab-support");
       const openBtn = document.getElementById("open-support-faq-btn");
       if (tabBtn) {
