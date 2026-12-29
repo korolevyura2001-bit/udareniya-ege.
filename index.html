@@ -2051,12 +2051,16 @@ applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   function bindRsyaSupportBtn() {
   document.querySelectorAll("button").forEach(btn => {
     if (btn.textContent && btn.textContent.includes("Поддержать автора")) {
-      if (btn.textContent.includes("скоро")) btn.textContent = "Поддержать автора";
+      if (!btn.textContent.includes("скоро")) btn.textContent = "🔒 Поддержать автора (скоро)";
       if (btn.dataset.rsyaReady === "1") return;
       btn.dataset.rsyaReady = "1";
       btn.removeAttribute("onclick");
       btn.onclick = (e) => {
         if (e) { e.preventDefault(); e.stopPropagation(); }
+        if (typeof showMsg === "function") {
+          showMsg("Функция поддержки скоро заработает, спасибо за желание помочь! ❤️");
+        }
+        return;
         const now = Date.now();
         if (window._rsyaLockUntil && now < window._rsyaLockUntil) return;
         window._rsyaLockUntil = now + 2000;
