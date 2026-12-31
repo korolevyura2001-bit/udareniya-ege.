@@ -2608,19 +2608,21 @@ document.querySelectorAll("#options-list, .options-list, .options-grid").forEach
         if (state.learnInputMode === "letters") {
           const btns = Array.from(optsList.querySelectorAll("button"));
           const len = btns.length;
-          const isLong = len >= 12;
-          const isMed = len >= 10 && len < 12;
-          const cFs = isLong ? "22px" : (isMed ? "25px" : "31px");
-          const vMinW = isLong ? "24px" : (isMed ? "27px" : "30px");
-          const vPad = isLong ? "0 3px" : (isMed ? "0 4px" : "0 4px");
-          const vH = isLong ? "36px" : (isMed ? "39px" : "41px");
-          const cPad = isLong ? "0 2.5px" : "0 3.5px";
-          optsList.setAttribute("style", "display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;justify-content:center !important;align-items:center !important;gap:3px !important;padding:6px 0 !important;");
+          const isLong = len >= 11;
+          const isMed = len >= 9 && len < 11;
+          const cFs = isLong ? "21px" : (isMed ? "24px" : "28px");
+          const vFs = isLong ? "20px" : (isMed ? "23px" : "27px");
+          const vMinW = isLong ? "26px" : (isMed ? "30px" : "34px");
+          const vH = isLong ? "34px" : (isMed ? "38px" : "42px");
+          const cPad = isLong ? "0 1.5px" : (isMed ? "0 2px" : "0 2.5px");
+          optsList.setAttribute("style", "display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;justify-content:center !important;align-items:center !important;gap:1px !important;padding:6px 0 !important;width:100% !important;overflow:hidden !important;");
           btns.forEach(b => {
-            if (b.disabled) {
+            const ch = (b.textContent || "").trim().toLowerCase();
+            const isVowel = "аеёиоуыэюя".includes(ch) && ch.length === 1;
+            if (!isVowel || b.disabled) {
               b.setAttribute("style", `width:auto !important;min-width:0 !important;height:${vH} !important;padding:${cPad} !important;margin:0 !important;font-size:${cFs} !important;font-weight:800 !important;background:transparent !important;border:none !important;box-shadow:none !important;color:var(--text) !important;opacity:0.88 !important;cursor:default !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;`);
             } else {
-              b.setAttribute("style", `width:auto !important;min-width:${vMinW} !important;height:${vH} !important;padding:${vPad} !important;margin:0 2px !important;font-size:${vFs} !important;font-weight:800 !important;border-radius:10px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;`);
+              b.setAttribute("style", `width:auto !important;min-width:${vMinW} !important;height:${vH} !important;padding:0 3px !important;margin:0 1.5px !important;font-size:${vFs} !important;font-weight:800 !important;border-radius:10px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;`);
             }
           });
         } else {
