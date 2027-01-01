@@ -250,7 +250,11 @@ if (state.hearts === undefined) state.hearts = 0;
 if (state.dailyStreak === undefined) state.dailyStreak = 0;
 if (state.freezes === undefined) state.freezes = 0;
 if (state.todaySolved === undefined) state.todaySolved = 0;
-
+if (!state.dictScope) {
+      state.dictScope = "fipi";
+      localStorage.setItem("orthoepy_ege_v6", JSON.stringify(state));
+    }
+    if (state.dictScope === "fipi") WORDS = FIPI_WORDS;
 function getDayStr(offsetDays = 0) {
   const d = new Date(Date.now() + offsetDays * 86400000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
