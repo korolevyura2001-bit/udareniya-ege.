@@ -1011,7 +1011,7 @@ async function loadCloudBackup() {
     const res = await fetch(`${FIREBASE_DB_URL}/backups/${key}.json`);
     const data = await res.json();
         if (!data || !data.state) { showMsg("Сохранение не найдено. Проверьте почту и PIN-код."); return; }
-    state = Object.assign(state, JSON.parse(data.state));
+    Object.assign(state, JSON.parse(data.state));
       if (!state.customTargets) state.customTargets = {};
       if (window.syncCustomTargetsFromState) window.syncCustomTargetsFromState();
       state.cloudKey = key;
@@ -1019,7 +1019,7 @@ async function loadCloudBackup() {
       saveState(); applyPrefs(); updateHeader(); pickNextWord(); renderSupport(); closeSettings();
     
     showMsg("Прогресс успешно восстановлен и привязан к автосохранению!");
-  } catch (e) { showMsg("Ошибка при загрузке сохранения. Проверьте интернет."); }
+  } catch (e) { showMsg("Ошибка загрузки: " + (e && e.message ? e.message : "проверьте интернет")); }
 }
 applyPrefs(); updateHeader(); pickNextWord(); renderSupport();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
