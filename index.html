@@ -1009,6 +1009,8 @@ async function loadCloudBackup() {
   if (!key || !FIREBASE_DB_URL) return;
   try {
     const res = await fetch(`${FIREBASE_DB_URL}/backups/${key}.json`);
+    const data = await res.json();
+        if (!data || !data.state) { showMsg("Сохранение не найдено. Проверьте почту и PIN-код."); return; }
     state = Object.assign(state, JSON.parse(data.state));
       if (!state.customTargets) state.customTargets = {};
       if (window.syncCustomTargetsFromState) window.syncCustomTargetsFromState();
