@@ -989,19 +989,27 @@ async function getCloudKey() {
 }
 
 async function saveCloudBackup() {
-  const key = await getCloudKey();
-  if (!key || !FIREBASE_DB_URL) return;
-  try {
-    state.cloudKey = key;
-    state.cloudEmail = document.getElementById("cloud-email").value.trim().toLowerCase();
-    saveState();
-    const res = await fetch(`${FIREBASE_DB_URL}/backups/${key}.json`, {
-      method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ state: JSON.stringify(state), updatedAt: Date.now() })
-    });
-    if (!res.ok) throw new Error();
-    showMsg("Облако привязано! Теперь весь ваш прогресс будет сохраняться автоматически.");
-  } catch (e) { showMsg("Не удалось сохранить в облако. Проверьте интернет."); }
+      const key = await getCloudKey();
+      if (!key || !FIREBASE_DB_URL) return;
+      try {
+        const checkRes = await fetch(`${FIREBASE_DB_URL}/backups/${key}.json`);
+        const existing = await checkRes.json();
+        if (existing && existing.state) {
+          const oldSt = JSON.parse(existing.state);
+          const oldSolved = Object.values(oldSt.progress || {}).filter(p => p && p.streak > 0).length;
+          const curSolved = Object.values(state.progress || {}).filter(p => p && p.streak > 0).length;
+          if (oldSolved > curSolved && !confirm(`В облаке уже есть более полный прогресс (слов в работе: ${oldSolved}, а сейчас: ${curSolved}). Точно перезаписать его?`)) return;
+        }
+        state.cloudKey = key;
+        state.cloudEmail = document.getElementById("cloud-email").value.trim().toLowerCase();
+        saveState();
+        const res = await fetch(`${FIREBASE_DB_URL}/backups/${key}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ state: JSON.stringify(state), updatedAt: Date.now() })
+        });
+        if (!res.ok) throw new Error();
+        showMsg("Облако привязано! Теперь весь ваш прогресс будет сохраняться автоматически.");
+      } catch (e) { showMsg("Не удалось сохранить в облако. Проверьте интернет."); }
 }
 
 async function loadCloudBackup() {
